@@ -45,7 +45,8 @@ private val PERMISSIONS = listOf(SharePermission.read to "Read", SharePermission
 
 /**
  * The Share sheet ("Share “Holidays”"): add someone by username or a friend in one tap, change or
- * stop each share. [readOnly] (a dynamic album): no Read/Write choice, every share is Read.
+ * stop each share, then the public links ([PublicLinksSection]). [readOnly] (a dynamic album): no
+ * Read/Write choice, every share is Read.
  */
 @Composable
 fun ShareSheet(api: SquirrelApi, subject: Subject, name: String, onClose: () -> Unit, readOnly: Boolean = false) {
@@ -74,6 +75,7 @@ fun ShareSheet(api: SquirrelApi, subject: Subject, name: String, onClose: () -> 
             shares.isEmpty() -> BasicText("Not shared with anyone yet.", style = SquirrelTheme.type.caption)
             else -> shares.forEach { share -> ShareRow(share, readOnly, onChange = { model.change(share, it) }, onStop = { model.stop(share) }) }
         }
+        PublicLinksSection(api, subject)
     }
 }
 

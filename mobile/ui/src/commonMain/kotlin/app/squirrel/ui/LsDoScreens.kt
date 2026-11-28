@@ -36,6 +36,8 @@ import app.squirrel.ui.search.PhotoSearchIntent
 import app.squirrel.ui.search.PhotoSearchView
 import app.squirrel.ui.friends.FriendsIntent
 import app.squirrel.ui.friends.FriendsView
+import app.squirrel.ui.sharing.PublicLinksIntent
+import app.squirrel.ui.sharing.PublicLinksView
 import app.squirrel.ui.sharing.ShareIntent
 import app.squirrel.ui.sharing.ShareView
 import app.squirrel.ui.sharing.SharedListIntent
@@ -81,6 +83,7 @@ val LsDoScreens: List<LsDoEntry> = listOf(
     entry("shared_list", "What others shared with you (open a folder, which shows the shared browser, an album or a photo; leave a share), and what you shared with others (open_mine; manage opens its Share sheet). Reached by: app go_to shared.", lsdoSpec<SharedListState, SharedListIntent>()),
     entry("friends", "Your friends (a one-way list: they are not told): add by username or from suggestions (people you share with), remove. Friends without access show as one-tap picks in the Share sheet. Reached by: app go_to shared, then shared_nav friends.", lsdoSpec<FriendsView, FriendsIntent>()),
     entry("share", "The Share sheet of a folder, file, album or photo you own: share by username or with a friend's pick (share_with), change or stop a share, close. Reached by: tapping Share on something you own (a folder page's header or a row's actions, an album's header, the photo viewer); no LS-DO action opens it yet (scripts/lsdo ui shows the button).", lsdoSpec<ShareView, ShareIntent>()),
+    entry("public_links", "The Share sheet's Public link part, for a folder, file or album you own: make a link anyone opens without an account (optional expiry and password; its address is in newUrl once, then gone), revoke the links made so far. Off when the server has no public address (enabled false). Reached by: opening a Share sheet (see share).", lsdoSpec<PublicLinksView, PublicLinksIntent>()),
     entry("photos", "The Photos section's navigation: show timeline / albums / explore, open search, open the blur filter, back. Reached by: app go_to photos.", lsdoSpec<PhotosView, PhotosIntent>()),
     entry("timeline", "Photos by month: page, open a photo, add photos to an album; also the filtered timeline opened from explore. Reached by: app go_to photos (the default), or explore open <id>.", lsdoSpec<TimelineView, TimelineIntent>()),
     entry("albums", "The album list: open, create, new_dynamic (a dynamic album, from rules). Reached by: app go_to photos, then photos show albums.", lsdoSpec<AlbumListView, AlbumsIntent>()),

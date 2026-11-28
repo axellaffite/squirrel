@@ -134,6 +134,14 @@
             ]
         },
         {
+            "name": "public_links",
+            "description": "The Share sheet's Public link part, for a folder, file or album you own: make a link anyone opens without an account (optional expiry and password; its address is in newUrl once, then gone), revoke the links made so far. Off when the server has no public address (enabled false). Reached by: opening a Share sheet (see share).",
+            "actions": [
+                "create",
+                "revoke"
+            ]
+        },
+        {
             "name": "photos",
             "description": "The Photos section's navigation: show timeline / albums / explore, open search, open the blur filter, back. Reached by: app go_to photos.",
             "actions": [

@@ -1,0 +1,97 @@
+{
+    "name": "public_links",
+    "description": "The Share sheet's Public link part, for a folder, file or album you own: make a link anyone opens without an account (optional expiry and password; its address is in newUrl once, then gone), revoke the links made so far. Off when the server has no public address (enabled false). Reached by: opening a Share sheet (see share).",
+    "actions": [
+        {
+            "name": "create",
+            "description": "Choose the expiry (never, week, month), type the password (empty: none) and tap Create link; newUrl then holds its address",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "expiry": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        {
+            "name": "revoke",
+            "description": "Revoke one of links: it stops opening at once",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "enabled": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "Whether this server makes public links; null until loaded"
+            },
+            "links": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What revoke takes"
+                        },
+                        "title": {
+                            "type": "string",
+                            "description": "\"Made 27 November 2026\""
+                        },
+                        "meta": {
+                            "type": "string",
+                            "description": "\"Expires 4 December 2026 · Password\", \"Expired\" or \"No expiry\""
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "meta"
+                    ]
+                },
+                "description": "The links made so far, newest first"
+            },
+            "expiry": {
+                "type": "string",
+                "description": "The Expires control: never, week or month"
+            },
+            "passwordSet": {
+                "type": "boolean",
+                "description": "The Password field has something in it (never the password itself)"
+            },
+            "passwordError": {
+                "type": "string",
+                "nullable": true
+            },
+            "error": {
+                "type": "string",
+                "nullable": true
+            },
+            "busy": {
+                "type": "boolean",
+                "description": "A link is being made"
+            },
+            "newUrl": {
+                "type": "string",
+                "nullable": true,
+                "description": "The address of the link just made: shown once, then gone"
+            }
+        }
+    }
+}
