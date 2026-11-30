@@ -47,7 +47,8 @@ pub async fn run(ctx: &MediaContext, job: JobContext) -> Result<(), JobError> {
         // One read for the tags (metadata) and the embedded cover (thumbnails).
         let tags_pending = media.metadata_state() == MediaState::Pending;
         if current && !tags_pending {
-            return Ok(());
+            // Read already: a retry after a failed cataloguing lands here.
+            return audio_job::catalogue_blob(ctx, &sha256).await;
         }
         return audio_job::run(ctx, &job, &hash).await;
     }

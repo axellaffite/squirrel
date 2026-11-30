@@ -296,7 +296,7 @@ pub async fn status_counts(pool: &PgPool, owner_id: Uuid) -> Result<StatusCounts
                                                     m.text_state)) AS failed \
            FROM nodes n LEFT JOIN media m ON m.sha256 = n.blob_sha256 \
           WHERE n.owner_id = $1 AND n.kind = 'file' AND n.deleted_at IS NULL \
-            AND n.mime = ANY($2)",
+            AND n.section IS NULL AND n.mime = ANY($2)",
     )
     .bind(owner_id)
     .bind(MediaKind::all_mimes())

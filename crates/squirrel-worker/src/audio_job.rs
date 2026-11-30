@@ -8,7 +8,7 @@ use squirrel_db::media::{MediaState, Step};
 use squirrel_db::music::catalog::{self, AudioTags};
 use squirrel_jobs::{JobContext, JobError};
 use squirrel_media::audio::AudioInfo;
-use squirrel_media::exec::{ExecRequest, ExecResponse, MAX_INPUT_BYTES};
+use squirrel_media::exec::{ExecRequest, ExecResponse, MAX_AUDIO_BYTES};
 
 use crate::context::MediaContext;
 use crate::{outcome, pdf_job, thumbnails};
@@ -24,7 +24,7 @@ pub async fn run(ctx: &MediaContext, job: &JobContext, hash: &ContentHash) -> Re
     else {
         return Ok(()); // collected meanwhile
     };
-    if u64::try_from(blob.size).unwrap_or(u64::MAX) > MAX_INPUT_BYTES {
+    if u64::try_from(blob.size).unwrap_or(u64::MAX) > MAX_AUDIO_BYTES {
         let reason = thumbnails::TOO_LARGE;
         return outcome::mark_all(ctx, sha256, &STEPS, MediaState::Unsupported, reason).await;
     }
@@ -57,17 +57,23 @@ pub async fn run(ctx: &MediaContext, job: &JobContext, hash: &ContentHash) -> Re
     catalogue_blob(ctx, sha256).await
 }
 
-/// Catalogues every Music file holding blob `sha256`.
-async fn catalogue_blob(ctx: &MediaContext, sha256: &str) -> Result<(), JobError> {
+/// Catalogues every Music file holding blob `sha256` (idempotent). One file
+/// failing does not stop the others; the job is retried for it.
+pub(crate) async fn catalogue_blob(ctx: &MediaContext, sha256: &str) -> Result<(), JobError> {
     let nodes = catalog::music_nodes_of_blob(&ctx.pool, sha256)
         .await
         .map_err(JobError::retry)?;
+    let mut failure = None;
     for node_id in nodes {
-        catalog::catalog_node(&ctx.pool, node_id)
-            .await
-            .map_err(JobError::retry)?;
+        if let Err(err) = catalog::catalog_node(&ctx.pool, node_id).await {
+            tracing::warn!(node_id = %node_id, error = %err, "could not catalogue a music file");
+            failure = Some(err);
+        }
     }
-    Ok(())
+    match failure {
+        Some(err) => Err(JobError::retry(err)),
+        None => Ok(()),
+    }
 }
 
 fn tags_of(info: &AudioInfo) -> AudioTags {

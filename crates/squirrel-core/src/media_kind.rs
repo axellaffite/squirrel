@@ -35,6 +35,7 @@ const AUDIO: &[&str] = &[
     "audio/m4a",
     "audio/x-m4a",
     "audio/aac",
+    "audio/x-aac",
     "audio/ogg",
     "audio/opus",
     "audio/wav",
@@ -151,7 +152,7 @@ mod tests {
                 assert_eq!(MediaKind::for_mime(mime), Some(kind), "{mime}");
             }
         }
-        assert_eq!(MediaKind::all_mimes().len(), 26);
+        assert_eq!(MediaKind::all_mimes().len(), 27);
     }
 
     #[test]

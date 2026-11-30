@@ -103,10 +103,12 @@ CREATE TABLE music_tracks (
     search       TSVECTOR NOT NULL,
     CONSTRAINT music_tracks_node_fkey FOREIGN KEY (node_id, owner_id)
         REFERENCES nodes (id, owner_id) ON DELETE CASCADE,
+    -- Cascades: an album or artist is deleted only once it has no track
+    -- (the trigger below) or with its owner, whatever the cascade order.
     CONSTRAINT music_tracks_album_fkey FOREIGN KEY (album_id, owner_id)
-        REFERENCES music_albums (id, owner_id),
+        REFERENCES music_albums (id, owner_id) ON DELETE CASCADE,
     CONSTRAINT music_tracks_artist_fkey FOREIGN KEY (artist_id, owner_id)
-        REFERENCES music_artists (id, owner_id)
+        REFERENCES music_artists (id, owner_id) ON DELETE CASCADE
 );
 CREATE INDEX music_tracks_album_idx ON music_tracks (album_id, disc_no, track_no);
 CREATE INDEX music_tracks_artist_idx ON music_tracks (artist_id);
@@ -115,13 +117,17 @@ CREATE INDEX music_tracks_owner_title_idx ON music_tracks (owner_id, lower(title
 CREATE INDEX music_tracks_search_idx ON music_tracks USING GIN (search);
 
 -- Albums and artists left without tracks go with their last track.
+-- Cataloguing takes the owner lock (as the trash does), so a track being
+-- added to an album never races the deletion of its last other track.
 CREATE FUNCTION music_tracks_drop_orphans() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    album_artist UUID := (SELECT artist_id FROM music_albums WHERE id = OLD.album_id);
 BEGIN
     DELETE FROM music_albums al
      WHERE al.id = OLD.album_id
        AND NOT EXISTS (SELECT 1 FROM music_tracks t WHERE t.album_id = OLD.album_id);
     DELETE FROM music_artists ar
-     WHERE ar.id IN (OLD.artist_id, (SELECT artist_id FROM music_albums WHERE id = OLD.album_id))
+     WHERE ar.id IN (OLD.artist_id, album_artist)
        AND NOT EXISTS (SELECT 1 FROM music_tracks t WHERE t.artist_id = ar.id)
        AND NOT EXISTS (SELECT 1 FROM music_albums a WHERE a.artist_id = ar.id);
     RETURN NULL;
@@ -150,9 +156,11 @@ CREATE TABLE playlist_items (
     CONSTRAINT playlist_items_playlist_fkey FOREIGN KEY (playlist_id, owner_id)
         REFERENCES playlists (id, owner_id) ON DELETE CASCADE,
     CONSTRAINT playlist_items_track_fkey FOREIGN KEY (node_id)
-        REFERENCES music_tracks (node_id) ON DELETE CASCADE
+        REFERENCES music_tracks (node_id) ON DELETE CASCADE,
+    -- Checked at commit: renumbering rewrites every position in one statement.
+    CONSTRAINT playlist_items_position_key UNIQUE (playlist_id, position)
+        DEFERRABLE INITIALLY DEFERRED
 );
-CREATE UNIQUE INDEX playlist_items_position_key ON playlist_items (playlist_id, position);
 CREATE INDEX playlist_items_node_idx ON playlist_items (node_id);
 
 CREATE TABLE music_favourites (

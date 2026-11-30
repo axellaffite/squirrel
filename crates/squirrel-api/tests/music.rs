@@ -111,9 +111,20 @@ async fn the_music_root_is_hidden_from_files_and_takes_only_audio(pool: PgPool) 
     let listing = alice.get(&format!("/api/nodes?parent_id={music}")).await;
     listing.assert_status(StatusCode::NOT_FOUND);
 
-    // Only audio: refused once its content is known.
-    let text = upload_refused(&alice, &me, music, "notes.txt", b"just text").await;
-    assert_eq!(text, StatusCode::UNPROCESSABLE_ENTITY);
+    // Only audio: a name that is not is refused at once, content that is
+    // not once it is known.
+    for name in [
+        "a.mp3", "b.flac", "c.m4a", "d.ogg", "e.opus", "f.wav", "g.aac", "h.aiff",
+    ] {
+        start_upload(&alice, &me, music, name, name.as_bytes())
+            .await
+            .assert_status(StatusCode::CREATED);
+    }
+    let named = start_upload(&alice, &me, music, "notes.txt", b"just text").await;
+    named.assert_status(StatusCode::UNPROCESSABLE_ENTITY);
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0";
+    let image = upload_refused(&alice, &me, music, "fake.mp3", png).await;
+    assert_eq!(image, StatusCode::UNPROCESSABLE_ENTITY);
 
     let track = add_track(&instance, &alice, &me, &ACORN).await;
     // Not a file of the tree: no node route, no folder, no search, no share.

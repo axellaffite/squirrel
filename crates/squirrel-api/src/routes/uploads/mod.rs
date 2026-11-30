@@ -35,24 +35,35 @@ pub(crate) async fn enqueue_media(
     Ok(())
 }
 
+const MUSIC_ONLY_AUDIO: &str = "only audio files (MP3, FLAC, AAC, Ogg, Opus, WAV) go in Music";
+
 /// Only audio goes into a Music root.
 pub(crate) fn check_section(folder: &NodeRecord, mime: &str) -> Result<(), ApiError> {
     if folder.in_section() && MediaKind::for_mime(mime) != Some(MediaKind::Audio) {
-        return Err(ApiError::Validation(
-            "only audio files (MP3, FLAC, AAC, Ogg, Opus, WAV) go in Music".into(),
-        ));
+        return Err(ApiError::Validation(MUSIC_ONLY_AUDIO.into()));
     }
     Ok(())
 }
 
 /// Where an upload may go: a folder of the caller's or shared with them for
 /// writing, or the caller's own Music root.
-async fn upload_target(state: &AppState, user: Uuid, parent_id: Uuid) -> Result<Uuid, ApiError> {
+/// Into Music, a name that is not audio is refused before any byte is sent
+/// (the content is checked again at completion).
+async fn upload_target(
+    state: &AppState,
+    user: Uuid,
+    parent_id: Uuid,
+    name: &str,
+) -> Result<Uuid, ApiError> {
     match access::writable_folder(state, user, parent_id).await {
         Ok(folder) => Ok(folder.node.owner_id),
         Err(ApiError::NotFound)
             if squirrel_db::music::root_id(&state.pool, user).await? == parent_id =>
         {
+            let guessed = squirrel_storage::mime::detect(&[], name);
+            if MediaKind::for_mime(&guessed) != Some(MediaKind::Audio) {
+                return Err(ApiError::Validation(MUSIC_ONLY_AUDIO.into()));
+            }
             Ok(user)
         }
         Err(err) => Err(err),
@@ -115,7 +126,7 @@ pub async fn create_upload(
     let input = create::UploadInput::parse(request, caller.device().map(|device| device.id))?;
     // Into the caller's folder, a folder shared with them for writing, or Music.
     let target = create::Target {
-        owner_id: upload_target(&state, owner_id, input.parent_id).await?,
+        owner_id: upload_target(&state, owner_id, input.parent_id, input.name.as_str()).await?,
         uploader: owner_id,
     };
     if let Some(node) = create::link_existing(&state, target, &input).await? {

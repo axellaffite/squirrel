@@ -104,6 +104,16 @@ pub async fn catalog_node(pool: &PgPool, node_id: Uuid) -> Result<bool, DbError>
         tags: AudioTags,
     }
     let mut tx = pool.begin().await?;
+    // The owner lock orders this after any trash purge or deletion running
+    // for them, so an album never loses its last track under a new one.
+    let owner: Option<Uuid> = sqlx::query_scalar("SELECT owner_id FROM nodes WHERE id = $1")
+        .bind(node_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let Some(owner) = owner else {
+        return Ok(false);
+    };
+    crate::quota::lock_owner(&mut tx, owner).await?;
     let row = sqlx::query_as::<_, Row>(
         "SELECT n.owner_id, n.name, a.title, a.artist, a.album_artist, a.album, a.genre, \
                 a.track_no, a.disc_no, a.year, a.duration_ms, a.codec, a.bitrate_kbps \

@@ -16,6 +16,9 @@ use crate::thumbs::{DecodeLimits, ThumbError};
 
 /// Inputs larger than this are not decoded at all.
 pub const MAX_INPUT_BYTES: u64 = 512 * 1024 * 1024;
+/// Audio is not decoded, only its tags and properties are read: long
+/// lossless recordings are accepted up to this size.
+pub const MAX_AUDIO_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 /// Where a `Pdf` request asked for text writes it, in `out_dir`.
 pub const TEXT_FILE: &str = "text.txt";
 
@@ -157,7 +160,7 @@ pub fn execute(request: &ExecRequest) -> ExecResponse {
             out_dir,
             limits,
         } => {
-            if let Some(refused) = check_size(input) {
+            if let Some(refused) = check_size_under(input, MAX_AUDIO_BYTES) {
                 return refused;
             }
             execute_audio(input, out_dir, *limits)
@@ -268,8 +271,12 @@ pub fn probe() -> ProbeReport {
 
 /// `Some(response)` when the input cannot be decoded for its size (or is gone).
 fn check_size(input: &Path) -> Option<ExecResponse> {
+    check_size_under(input, MAX_INPUT_BYTES)
+}
+
+fn check_size_under(input: &Path, max: u64) -> Option<ExecResponse> {
     match std::fs::metadata(input) {
-        Ok(meta) if meta.len() > MAX_INPUT_BYTES => Some(ExecResponse::Unsupported {
+        Ok(meta) if meta.len() > max => Some(ExecResponse::Unsupported {
             reason: format!("{} bytes is too large to decode", meta.len()),
         }),
         Ok(_) => None,

@@ -236,9 +236,6 @@ pub async fn move_item(
     item_id: Uuid,
     after_item: Option<Uuid>,
 ) -> Result<(), DbError> {
-    if after_item == Some(item_id) {
-        return Ok(());
-    }
     let mut tx = pool.begin().await?;
     lock(&mut tx, owner_id, id).await?;
     let exists: bool = sqlx::query_scalar(
@@ -250,6 +247,9 @@ pub async fn move_item(
     .await?;
     if !exists {
         return Err(DbError::NotFound);
+    }
+    if after_item == Some(item_id) {
+        return Ok(());
     }
     let position = moved_position(&mut tx, id, after_item, item_id).await?;
     sqlx::query("UPDATE playlist_items SET position = $3 WHERE playlist_id = $1 AND id = $2")
@@ -375,16 +375,12 @@ pub(crate) fn spread(low: i64, high: Option<i64>, count: usize) -> Option<Vec<i6
     }
 }
 
-/// Spaces the items [`GAP`] apart again, keeping their order. Two steps, as
-/// the position index is checked row by row.
+/// Spaces the items [`GAP`] apart again, keeping their order (the position
+/// constraint is checked at commit).
 async fn renumber(conn: &mut PgConnection, id: Uuid) -> Result<(), DbError> {
-    sqlx::query("UPDATE playlist_items SET position = -position - 1 WHERE playlist_id = $1")
-        .bind(id)
-        .execute(&mut *conn)
-        .await?;
     sqlx::query(
         "UPDATE playlist_items i SET position = r.rn * $2 \
-           FROM (SELECT id, row_number() OVER (ORDER BY position DESC) AS rn \
+           FROM (SELECT id, row_number() OVER (ORDER BY position, id) AS rn \
                    FROM playlist_items WHERE playlist_id = $1) r \
           WHERE i.id = r.id",
     )

@@ -28,13 +28,17 @@ pub async fn run(ctx: &MediaContext, job: JobContext) -> Result<(), JobError> {
 pub async fn run_page(ctx: &MediaContext, job: JobContext, page: i64) -> Result<(), JobError> {
     let Payload { after } = job.payload()?;
     // Every file node, live or trashed (restores then need no hook): images
-    // without a timeline entry, documents whose blob has no media row.
+    // without a timeline entry, documents whose blob has no media row, Music
+    // files not in the library yet.
     let ids: Vec<Uuid> = sqlx::query_scalar(
         "SELECT n.id FROM nodes n \
           WHERE n.kind = 'file' AND n.id > $1 AND n.mime = ANY($2) \
             AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.node_id = n.id) \
             AND NOT (n.mime <> ALL($3) \
-                     AND EXISTS (SELECT 1 FROM media m WHERE m.sha256 = n.blob_sha256)) \
+                     AND EXISTS (SELECT 1 FROM media m WHERE m.sha256 = n.blob_sha256) \
+                     AND NOT (n.section = 'music' \
+                              AND NOT EXISTS (SELECT 1 FROM music_tracks t \
+                                               WHERE t.node_id = n.id))) \
           ORDER BY n.id LIMIT $4",
     )
     .bind(after.unwrap_or(Uuid::nil()))

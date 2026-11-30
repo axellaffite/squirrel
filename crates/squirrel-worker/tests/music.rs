@@ -145,3 +145,37 @@ async fn a_damaged_file_never_joins_and_is_not_pending(pool: PgPool) {
         0
     );
 }
+
+#[sqlx::test(migrator = "squirrel_db::MIGRATOR")]
+async fn a_failed_cataloguing_is_done_on_retry(pool: PgPool) {
+    let fx = Fixture::new(pool);
+    let alice = admin(fx.pool()).await;
+    let music = squirrel_db::music::root_id(fx.pool(), alice.id)
+        .await
+        .unwrap();
+    let node = fx
+        .store_file(alice.id, music, "track.mp3", &track_01_mp3())
+        .await;
+    process(&fx, node.id).await;
+    let sha = node.blob_sha256.clone().unwrap();
+    thumbnails(&fx, &sha).await;
+    // As if cataloguing had failed after the tags and cover were stored.
+    sqlx::query("DELETE FROM music_tracks WHERE node_id = $1")
+        .bind(node.id)
+        .execute(fx.pool())
+        .await
+        .unwrap();
+    assert_eq!(
+        library::pending_count(fx.pool(), alice.id).await.unwrap(),
+        1
+    );
+    thumbnails(&fx, &sha).await;
+    assert_eq!(
+        library::counts(fx.pool(), alice.id).await.unwrap().tracks,
+        1
+    );
+    assert_eq!(
+        library::pending_count(fx.pool(), alice.id).await.unwrap(),
+        0
+    );
+}
