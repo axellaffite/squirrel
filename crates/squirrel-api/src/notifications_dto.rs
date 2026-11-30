@@ -27,6 +27,10 @@ pub enum SubjectKind {
     Folder,
     File,
     Album,
+    /// A music album.
+    #[serde(rename = "music_album")]
+    MusicAlbum,
+    Playlist,
 }
 
 /// What a notification is about.
@@ -87,6 +91,8 @@ impl NotificationDto {
             Subject::Album(id) => (SubjectKind::Album, id),
             Subject::Node(id) if record.subject_is_folder => (SubjectKind::Folder, id),
             Subject::Node(id) => (SubjectKind::File, id),
+            Subject::MusicAlbum(id) => (SubjectKind::MusicAlbum, id),
+            Subject::Playlist(id) => (SubjectKind::Playlist, id),
         };
         let permission = record.permission.as_deref().map(|p| {
             if p == "write" {

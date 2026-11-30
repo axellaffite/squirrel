@@ -34,6 +34,39 @@ pub async fn file(state: &AppState, user: Uuid, id: Uuid) -> Result<NodeAccess, 
     Ok(found)
 }
 
+/// A live file `user` may read: any file [`file`] gives, or a Music file
+/// ([`access::music_file`]): theirs, or in music shared with them.
+pub async fn readable_file(state: &AppState, user: Uuid, id: Uuid) -> Result<NodeAccess, ApiError> {
+    match file(state, user, id).await {
+        Err(ApiError::NotFound) => access::music_file(&state.pool, user, id)
+            .await?
+            .ok_or(ApiError::NotFound),
+        other => other,
+    }
+}
+
+/// Music album `id` as `user` may see it, else `not_found`.
+pub async fn music_album(
+    state: &AppState,
+    user: Uuid,
+    id: Uuid,
+) -> Result<access::MusicAccess, ApiError> {
+    access::music_album(&state.pool, user, id)
+        .await?
+        .ok_or(ApiError::NotFound)
+}
+
+/// Playlist `id` as `user` may see it, else `not_found`.
+pub async fn playlist(
+    state: &AppState,
+    user: Uuid,
+    id: Uuid,
+) -> Result<access::MusicAccess, ApiError> {
+    access::playlist(&state.pool, user, id)
+        .await?
+        .ok_or(ApiError::NotFound)
+}
+
 /// A live folder `user` may add to (create, upload, move into).
 pub async fn writable_folder(
     state: &AppState,

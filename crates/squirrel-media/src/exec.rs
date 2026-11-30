@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::audio::{self, AudioError, AudioInfo};
 use crate::pdf::{self, PdfError, PdfWork};
 use crate::preview::{
     PreviewEncoding, PreviewEngine, ProbeReport, RenderedPreview, render_builtin,
@@ -49,6 +50,13 @@ pub enum ExecRequest {
     },
     /// Whether libvips works in the sandbox, and which loaders it has.
     Probe,
+    /// The tags and properties of a music file ([`crate::audio`]), and its
+    /// embedded cover rendered into `out_dir` (thumbnail and preview).
+    Audio {
+        input: PathBuf,
+        out_dir: PathBuf,
+        limits: DecodeLimits,
+    },
     /// The perceptual hash ([`crate::phash`]) of a stored thumbnail, for
     /// photos rendered before hashes existed.
     VisualHash {
@@ -75,6 +83,11 @@ pub enum ExecResponse {
     },
     VisualHash {
         phash: u64,
+    },
+    /// `rendered`: `None` without a usable embedded cover.
+    Audio {
+        info: AudioInfo,
+        rendered: Option<Rendered>,
     },
     /// Nothing to do for this input (format not compiled in, too large, encrypted).
     Unsupported {
@@ -139,6 +152,16 @@ pub fn execute(request: &ExecRequest) -> ExecResponse {
             execute_preview(&job, *engine)
         }
         ExecRequest::Probe => ExecResponse::Probe { report: probe() },
+        ExecRequest::Audio {
+            input,
+            out_dir,
+            limits,
+        } => {
+            if let Some(refused) = check_size(input) {
+                return refused;
+            }
+            execute_audio(input, out_dir, *limits)
+        }
         ExecRequest::VisualHash { input, limits } => {
             if let Some(refused) = check_size(input) {
                 return refused;
@@ -148,6 +171,23 @@ pub fn execute(request: &ExecRequest) -> ExecResponse {
                 Err(err) => classify(err),
             }
         }
+    }
+}
+
+fn execute_audio(input: &Path, out_dir: &Path, limits: DecodeLimits) -> ExecResponse {
+    match audio::inspect(input, out_dir, limits) {
+        Ok((info, rendered)) => ExecResponse::Audio { info, rendered },
+        Err(err @ AudioError::UnknownFormat) => ExecResponse::Unsupported {
+            reason: err.to_string(),
+        },
+        Err(err @ AudioError::Unreadable(_)) => ExecResponse::Failed {
+            reason: err.to_string(),
+            retryable: false,
+        },
+        Err(err @ AudioError::Io(_)) => ExecResponse::Failed {
+            reason: err.to_string(),
+            retryable: true,
+        },
     }
 }
 

@@ -6,6 +6,7 @@ use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 use image::{ImageBuffer, ImageFormat, Rgb};
+use squirrel_media::testutil::audio::{track_01_mp3, track_02_flac, untagged_wav};
 use squirrel_media::testutil::{ExifSpec, jpeg_sized_with_exif, pdf_with_text, scene_jpeg};
 
 fn write(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
@@ -133,6 +134,10 @@ fn main() -> std::io::Result<()> {
     write(&dir, "meadow-copy.jpg", &scene_jpeg(11, 1024, 768, 70))?;
     write(&dir, "pond.jpg", &scene_jpeg(21, 1600, 1200, 92))?;
     write(&dir, "pond-copy.jpg", &scene_jpeg(21, 1024, 768, 70))?;
+    // Music: two tracks of one album, with covers, and a file without tags.
+    write(&dir, "track-01.mp3", &track_01_mp3())?;
+    write(&dir, "track-02.flac", &track_02_flac())?;
+    write(&dir, "untagged.wav", &untagged_wav())?;
     std::fs::create_dir_all(dir.join("faces"))?;
     for name in ["koch-a", "koch-b", "glover-a", "glover-b"] {
         write(

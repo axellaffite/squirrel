@@ -160,14 +160,14 @@ WITH q AS (
 ), hits AS (
     SELECT n.id
       FROM nodes n, q
-     WHERE n.owner_id = $1 AND n.kind = 'file' AND n.deleted_at IS NULL
+     WHERE n.owner_id = $1 AND n.kind = 'file' AND n.deleted_at IS NULL AND n.section IS NULL
        AND to_tsvector('squirrel_text', translate(n.name, '._-/', '    ')) @@ q.query
     UNION
     SELECT n.id
       FROM q, document_text d
       JOIN nodes n ON n.blob_sha256 = d.sha256
      WHERE d.content @@ q.query
-       AND n.owner_id = $1 AND n.kind = 'file' AND n.deleted_at IS NULL
+       AND n.owner_id = $1 AND n.kind = 'file' AND n.deleted_at IS NULL AND n.section IS NULL
 ), page AS (
     SELECT n.id, n.owner_id, n.parent_id, n.name, n.kind, n.blob_sha256, n.size, n.mime,
            n.created_at, n.modified_at, n.deleted_at, m.page_count, d.body,

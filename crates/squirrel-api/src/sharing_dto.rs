@@ -12,6 +12,7 @@ use uuid::Uuid;
 use crate::albums_dto::AlbumDto;
 use crate::error::ApiError;
 use crate::files_dto::NodeDto;
+use crate::music_dto::{MusicAlbumDto, PlaylistDto};
 
 /// What the caller may do with a folder, file or album.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -98,10 +99,43 @@ impl SubjectRef {
     }
 }
 
+/// Exactly one of `node_id`, `album_id`, `music_album_id` and `playlist_id`.
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ShareSubjectRef {
+    /// A folder or file.
+    pub node_id: Option<Uuid>,
+    /// A photo album.
+    pub album_id: Option<Uuid>,
+    /// A music album (shared for reading only).
+    pub music_album_id: Option<Uuid>,
+    /// A playlist (shared for reading only).
+    pub playlist_id: Option<Uuid>,
+}
+
+impl ShareSubjectRef {
+    pub fn subject(self) -> Result<Subject, ApiError> {
+        match (
+            self.node_id,
+            self.album_id,
+            self.music_album_id,
+            self.playlist_id,
+        ) {
+            (Some(id), None, None, None) => Ok(Subject::Node(id)),
+            (None, Some(id), None, None) => Ok(Subject::Album(id)),
+            (None, None, Some(id), None) => Ok(Subject::MusicAlbum(id)),
+            (None, None, None, Some(id)) => Ok(Subject::Playlist(id)),
+            _ => Err(ApiError::Validation(
+                "give exactly one of node_id, album_id, music_album_id and playlist_id".into(),
+            )),
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateShareRequest {
     #[serde(flatten)]
-    pub subject: SubjectRef,
+    pub subject: ShareSubjectRef,
     /// The account to share with.
     pub username: String,
     pub permission: SharePermission,
@@ -147,6 +181,10 @@ pub struct SharedItemDto {
     pub node: Option<NodeDto>,
     /// Set for an album.
     pub album: Option<AlbumDto>,
+    /// Set for a music album.
+    pub music_album: Option<MusicAlbumDto>,
+    /// Set for a playlist.
+    pub playlist: Option<PlaylistDto>,
 }
 
 /// One of the caller's folders, files or albums, and the people it is shared with.
@@ -156,6 +194,10 @@ pub struct SharedByMeDto {
     pub node: Option<NodeDto>,
     /// Set for an album.
     pub album: Option<AlbumDto>,
+    /// Set for a music album.
+    pub music_album: Option<MusicAlbumDto>,
+    /// Set for a playlist.
+    pub playlist: Option<PlaylistDto>,
     /// The people it is shared with, in sharing order (pass a share's `id` to
     /// `DELETE /api/shares/{id}` to stop sharing with that person).
     pub people: Vec<ShareDto>,

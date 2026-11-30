@@ -176,7 +176,12 @@ async fn the_check_probes_indexes(pool: PgPool) {
         .unwrap();
     let plan = plan.join("\n");
     assert!(plan.contains("device_assets_pkey"), "{plan}");
-    assert!(plan.contains("nodes_owner_blob_idx"), "{plan}");
+    // Either blob index answers the probe; on a near-empty table the planner's
+    // pick between them follows row-width estimates, not the data.
+    assert!(
+        plan.contains("nodes_owner_blob_idx") || plan.contains("nodes_blob_idx"),
+        "{plan}"
+    );
     assert!(plan.contains("deleted_hashes_pkey"), "{plan}");
     assert!(!plan.contains("Seq Scan on nodes"), "{plan}");
     assert!(plan.contains("Index Cond"), "{plan}");

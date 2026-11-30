@@ -105,7 +105,7 @@ async fn preflight(
 }
 
 /// Every sandbox outcome but a PDF result.
-async fn settle_failure(
+pub(crate) async fn settle_failure(
     ctx: &MediaContext,
     job: &JobContext,
     sha256: &str,
@@ -124,7 +124,8 @@ async fn settle_failure(
             | ExecResponse::Pdf { .. }
             | ExecResponse::Preview { .. }
             | ExecResponse::Probe { .. }
-            | ExecResponse::VisualHash { .. },
+            | ExecResponse::VisualHash { .. }
+            | ExecResponse::Audio { .. },
         ) => (MediaState::Failed, "unexpected sandbox response".to_owned()),
         Err(err @ (ExecError::Crashed { .. } | ExecError::TimedOut(_)))
             if job.attempt >= MAX_SANDBOX_CRASHES =>

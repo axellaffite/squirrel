@@ -7,6 +7,8 @@ pub enum MediaKind {
     Image,
     Pdf,
     Text,
+    /// Audio: tags and an embedded cover (only Music files are catalogued).
+    Audio,
 }
 
 const IMAGES: &[&str] = &[
@@ -23,6 +25,24 @@ const IMAGES: &[&str] = &[
 const HEIF_FAMILY: &[&str] = &["image/heic", "image/heif", "image/avif"];
 const PDFS: &[&str] = &["application/pdf"];
 const TEXTS: &[&str] = &["text/plain", "text/markdown"];
+/// What the sniffer (`infer`, then the extension) calls the formats tags are
+/// read from: MP3, FLAC, MP4 / M4A, Ogg Vorbis and Opus, WAV, AIFF, AAC.
+const AUDIO: &[&str] = &[
+    "audio/mpeg",
+    "audio/flac",
+    "audio/x-flac",
+    "audio/mp4",
+    "audio/m4a",
+    "audio/x-m4a",
+    "audio/aac",
+    "audio/ogg",
+    "audio/opus",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/vnd.wave",
+    "audio/aiff",
+    "audio/x-aiff",
+];
 
 impl MediaKind {
     pub fn for_mime(mime: &str) -> Option<Self> {
@@ -33,6 +53,8 @@ impl MediaKind {
             Some(Self::Pdf)
         } else if TEXTS.contains(&essence.as_str()) {
             Some(Self::Text)
+        } else if AUDIO.contains(&essence.as_str()) {
+            Some(Self::Audio)
         } else {
             None
         }
@@ -49,12 +71,13 @@ impl MediaKind {
             Self::Image => IMAGES,
             Self::Pdf => PDFS,
             Self::Text => TEXTS,
+            Self::Audio => AUDIO,
         }
     }
 
     /// Every MIME type the pipeline processes.
     pub fn all_mimes() -> Vec<&'static str> {
-        [Self::Image, Self::Pdf, Self::Text]
+        [Self::Image, Self::Pdf, Self::Text, Self::Audio]
             .into_iter()
             .flat_map(Self::mimes)
             .copied()
@@ -66,6 +89,7 @@ impl MediaKind {
             Self::Image => "image",
             Self::Pdf => "pdf",
             Self::Text => "text",
+            Self::Audio => "audio",
         }
     }
 }
@@ -87,6 +111,7 @@ impl FromStr for MediaKind {
             "image" => Ok(Self::Image),
             "pdf" => Ok(Self::Pdf),
             "text" => Ok(Self::Text),
+            "audio" => Ok(Self::Audio),
             _ => Err(()),
         }
     }
@@ -107,18 +132,26 @@ mod tests {
             None,
             "active content is never decoded"
         );
+        assert_eq!(MediaKind::for_mime("audio/mpeg"), Some(MediaKind::Audio));
+        assert_eq!(MediaKind::for_mime("audio/x-flac"), Some(MediaKind::Audio));
+        assert_eq!(MediaKind::for_mime("audio/midi"), None);
         assert_eq!(MediaKind::for_mime("video/mp4"), None, "Phase 4");
         assert_eq!(MediaKind::for_mime("application/zip"), None);
     }
 
     #[test]
     fn every_listed_mime_maps_back_to_its_kind() {
-        for kind in [MediaKind::Image, MediaKind::Pdf, MediaKind::Text] {
+        for kind in [
+            MediaKind::Image,
+            MediaKind::Pdf,
+            MediaKind::Text,
+            MediaKind::Audio,
+        ] {
             for mime in kind.mimes() {
                 assert_eq!(MediaKind::for_mime(mime), Some(kind), "{mime}");
             }
         }
-        assert_eq!(MediaKind::all_mimes().len(), 12);
+        assert_eq!(MediaKind::all_mimes().len(), 26);
     }
 
     #[test]
@@ -130,7 +163,12 @@ mod tests {
 
     #[test]
     fn round_trips_through_its_database_name() {
-        for kind in [MediaKind::Image, MediaKind::Pdf, MediaKind::Text] {
+        for kind in [
+            MediaKind::Image,
+            MediaKind::Pdf,
+            MediaKind::Text,
+            MediaKind::Audio,
+        ] {
             assert_eq!(kind.as_str().parse::<MediaKind>(), Ok(kind));
         }
     }

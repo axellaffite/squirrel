@@ -3202,6 +3202,1233 @@
         ]
       }
     },
+    "/api/music": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "music_overview",
+        "responses": {
+          "200": {
+            "description": "The Music home: where to upload, counts and the home rows (20 items each)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/albums": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "list_music_albums",
+        "parameters": [
+          {
+            "name": "artist_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "recent"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Default 100, at most 500.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your albums (of one artist, if given)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/albums/{id}": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "get_music_album",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Music album id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Yours, or shared with you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicAlbumDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/artists": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "list_artists",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Default 100, at most 500.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Album artists, by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/artists/{id}": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "get_artist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Artist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/favourites/albums/{id}": {
+      "put": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "like_album",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Music album id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Liked"
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "unlike_album",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Music album id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No longer liked"
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/favourites/tracks/{id}": {
+      "put": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "like_track",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Track id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Liked"
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "unlike_track",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Track id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No longer liked"
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/playlists": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "list_playlists",
+        "responses": {
+          "200": {
+            "description": "Your playlists, most recently changed first (1000 at most)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaylistDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "create_playlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/playlists/{id}": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "get_playlist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Yours, or shared with you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "delete_playlist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (the tracks stay in your library)"
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "rename_playlist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/playlists/{id}/items": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "playlist_items",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Default 100, at most 500.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistItemsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "add_playlist_items",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPlaylistItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Added in the given order; tracks that are not yours are skipped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "More than 5000 tracks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such playlist, or no such item to add after",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/playlists/{id}/items/remove": {
+      "post": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "remove_playlist_items",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePlaylistItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/playlists/{id}/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "move_playlist_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Playlist id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "description": "Item id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovePlaylistItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Moved"
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/plays": {
+      "post": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "record_plays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPlaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Plays recorded (a play sent twice counts once). Send one after 30 seconds or half the track",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/search": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "search_music",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "At most 200 characters; words of 2 characters and more count.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your artists, albums and tracks whose names start with every word (50 of each at most)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicSearchResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/tracks": {
+      "get": {
+        "tags": [
+          "music"
+        ],
+        "operationId": "list_tracks",
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "recent"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Default 100, at most 500.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your tracks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "device_bearer": []
+          },
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/music/tracks/delete": {
+      "post": {
+        "tags": [
+          "music"
+        ],
+        "summary": "Browser session only, like deleting files: a stolen phone token cannot\nempty the library.",
+        "operationId": "delete_tracks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteTracksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Your tracks moved to the trash (restore them from the trash); others are ignored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_token": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/nodes": {
       "get": {
         "tags": [
@@ -5899,6 +7126,27 @@
           {
             "name": "album_id",
             "in": "query",
+            "description": "A photo album.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "music_album_id",
+            "in": "query",
+            "description": "A music album (shared for reading only).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "playlist_id",
+            "in": "query",
+            "description": "A playlist (shared for reading only).",
             "required": false,
             "schema": {
               "type": "string",
@@ -6947,6 +8195,30 @@
           }
         }
       },
+      "AddPlaylistItemsRequest": {
+        "type": "object",
+        "required": [
+          "track_ids"
+        ],
+        "properties": {
+          "after_item_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Insert after this item; at the end when absent."
+          },
+          "track_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tracks of your library, in the order to add them (1 to 500)."
+          }
+        }
+      },
       "AlbumDto": {
         "type": "object",
         "required": [
@@ -7030,6 +8302,26 @@
               "format": "uuid"
             },
             "description": "1–500 photo (file node) ids. Adding: ids that are not the caller's\nphotos are skipped. Removing: the album's owner removes any photo,\nsomeone it is shared with only their own."
+          }
+        }
+      },
+      "AlbumPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicAlbumDto"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -7197,6 +8489,78 @@
           "ticket": {
             "type": "string",
             "description": "Opaque; usable only by the caller, as many times as needed, for 10 minutes."
+          }
+        }
+      },
+      "ArtistDetail": {
+        "type": "object",
+        "required": [
+          "artist",
+          "albums"
+        ],
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicAlbumDto"
+            },
+            "description": "By title."
+          },
+          "artist": {
+            "$ref": "#/components/schemas/ArtistDto"
+          }
+        }
+      },
+      "ArtistDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "album_count",
+          "track_count"
+        ],
+        "properties": {
+          "album_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cover_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "track_count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ArtistPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistDto"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -7499,6 +8863,20 @@
           }
         }
       },
+      "Changed": {
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many items were actually changed.",
+            "minimum": 0
+          }
+        }
+      },
       "CollabSession": {
         "type": "object",
         "required": [
@@ -7718,7 +9096,7 @@
       "CreateShareRequest": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/SubjectRef"
+            "$ref": "#/components/schemas/ShareSubjectRef"
           },
           {
             "type": "object",
@@ -7869,6 +9247,22 @@
           },
           "node": {
             "$ref": "#/components/schemas/NodeDto"
+          }
+        }
+      },
+      "DeleteTracksRequest": {
+        "type": "object",
+        "required": [
+          "track_ids"
+        ],
+        "properties": {
+          "track_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Your tracks to move to the trash (1 to 500)."
           }
         }
       },
@@ -8872,6 +10266,229 @@
           }
         }
       },
+      "MovePlaylistItemRequest": {
+        "type": "object",
+        "properties": {
+          "after_item_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Move right after this item; to the top when absent."
+          }
+        }
+      },
+      "MusicAlbumDetail": {
+        "type": "object",
+        "required": [
+          "album",
+          "tracks",
+          "favourite"
+        ],
+        "properties": {
+          "album": {
+            "$ref": "#/components/schemas/MusicAlbumDto"
+          },
+          "favourite": {
+            "type": "boolean"
+          },
+          "shared_by": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MemberDto",
+                "description": "Who shared it, when it is not the caller's."
+              }
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDto"
+            },
+            "description": "In album order."
+          }
+        }
+      },
+      "MusicAlbumDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "artist_id",
+          "artist",
+          "track_count",
+          "duration_ms",
+          "added_at",
+          "mine"
+        ],
+        "properties": {
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When its newest track was added."
+          },
+          "artist": {
+            "type": "string"
+          },
+          "artist_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cover_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A track whose thumbnail is the album's cover."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MusicCounts": {
+        "type": "object",
+        "required": [
+          "tracks",
+          "albums",
+          "artists",
+          "pending"
+        ],
+        "properties": {
+          "albums": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "artists": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files uploaded but not in the library yet (being read)."
+          },
+          "tracks": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MusicOverview": {
+        "type": "object",
+        "required": [
+          "upload_folder_id",
+          "counts",
+          "recently_added",
+          "recently_played",
+          "favourite_albums",
+          "favourite_tracks",
+          "playlists",
+          "shared"
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/MusicCounts"
+          },
+          "favourite_albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicAlbumDto"
+            }
+          },
+          "favourite_tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDto"
+            }
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistDto"
+            },
+            "description": "The caller's playlists, most recently changed first."
+          },
+          "recently_added": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicAlbumDto"
+            }
+          },
+          "recently_played": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicAlbumDto"
+            }
+          },
+          "shared": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedMusicDto"
+            }
+          },
+          "upload_folder_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Upload music into this folder (`POST /api/uploads` with it as `parent_id`)."
+          }
+        }
+      },
+      "MusicSearchResults": {
+        "type": "object",
+        "required": [
+          "artists",
+          "albums",
+          "tracks"
+        ],
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicAlbumDto"
+            }
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistDto"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDto"
+            }
+          }
+        }
+      },
       "NewPersonDto": {
         "type": "object",
         "properties": {
@@ -8967,6 +10584,17 @@
             "format": "uuid",
             "description": "`null` for the top-level folders."
           },
+          "section": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NodeSection",
+                "description": "Set for a file of a section outside the tree (only seen in the trash):\nrestoring it puts it back there."
+              }
+            ]
+          },
           "size": {
             "type": "integer",
             "format": "int64",
@@ -9013,6 +10641,12 @@
             "description": "Pass back as `cursor` for the next page; `null` on the last page."
           }
         }
+      },
+      "NodeSection": {
+        "type": "string",
+        "enum": [
+          "music"
+        ]
       },
       "NotificationDto": {
         "type": "object",
@@ -9347,6 +10981,133 @@
           "city"
         ]
       },
+      "PlayDto": {
+        "type": "object",
+        "required": [
+          "track_id",
+          "played_at"
+        ],
+        "properties": {
+          "played_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "track_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PlaylistDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "track_count",
+          "duration_ms",
+          "cover_ids",
+          "created_at",
+          "updated_at",
+          "mine"
+        ],
+        "properties": {
+          "cover_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Up to four tracks whose thumbnails make the cover mosaic."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shared_by": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MemberDto",
+                "description": "Who shared it, when it is not the caller's."
+              }
+            ]
+          },
+          "track_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlaylistItemDto": {
+        "type": "object",
+        "required": [
+          "item_id",
+          "track"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The item (a track may appear more than once)."
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackDto"
+          }
+        }
+      },
+      "PlaylistItemsPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistItemDto"
+            },
+            "description": "In playlist order."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PlaylistNameRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters."
+          }
+        }
+      },
       "PublicAlbumDto": {
         "type": "object",
         "description": "An album opened by a public link.",
@@ -9534,6 +11295,21 @@
           }
         }
       },
+      "RecordPlaysRequest": {
+        "type": "object",
+        "required": [
+          "plays"
+        ],
+        "properties": {
+          "plays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayDto"
+            },
+            "description": "1 to 500 plays. Tracks you can no longer play are ignored."
+          }
+        }
+      },
       "RefreshRequest": {
         "type": "object",
         "required": [
@@ -9554,6 +11330,22 @@
         "properties": {
           "tokens": {
             "$ref": "#/components/schemas/TokenPair"
+          }
+        }
+      },
+      "RemovePlaylistItemsRequest": {
+        "type": "object",
+        "required": [
+          "item_ids"
+        ],
+        "properties": {
+          "item_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "1 to 500 items."
           }
         }
       },
@@ -9666,6 +11458,44 @@
           "write"
         ]
       },
+      "ShareSubjectRef": {
+        "type": "object",
+        "description": "Exactly one of `node_id`, `album_id`, `music_album_id` and `playlist_id`.",
+        "properties": {
+          "album_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A photo album."
+          },
+          "music_album_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A music album (shared for reading only)."
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A folder or file."
+          },
+          "playlist_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A playlist (shared for reading only)."
+          }
+        }
+      },
       "SharedByMeDto": {
         "type": "object",
         "description": "One of the caller's folders, files or albums, and the people it is shared with.",
@@ -9682,6 +11512,17 @@
               {
                 "$ref": "#/components/schemas/AlbumDto",
                 "description": "Set for an album."
+              }
+            ]
+          },
+          "music_album": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicAlbumDto",
+                "description": "Set for a music album."
               }
             ]
           },
@@ -9702,6 +11543,17 @@
               "$ref": "#/components/schemas/ShareDto"
             },
             "description": "The people it is shared with, in sharing order (pass a share's `id` to\n`DELETE /api/shares/{id}` to stop sharing with that person)."
+          },
+          "playlist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlaylistDto",
+                "description": "Set for a playlist."
+              }
+            ]
           },
           "shared_at": {
             "type": "string",
@@ -9731,6 +11583,17 @@
               }
             ]
           },
+          "music_album": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicAlbumDto",
+                "description": "Set for a music album."
+              }
+            ]
+          },
           "node": {
             "oneOf": [
               {
@@ -9749,6 +11612,17 @@
           "permission": {
             "$ref": "#/components/schemas/SharePermission"
           },
+          "playlist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlaylistDto",
+                "description": "Set for a playlist."
+              }
+            ]
+          },
           "share_id": {
             "type": "string",
             "format": "uuid",
@@ -9757,6 +11631,38 @@
           "shared_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "SharedMusicDto": {
+        "type": "object",
+        "description": "A music album or a playlist shared with the caller.",
+        "required": [
+          "shared_by"
+        ],
+        "properties": {
+          "album": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicAlbumDto"
+              }
+            ]
+          },
+          "playlist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlaylistDto"
+              }
+            ]
+          },
+          "shared_by": {
+            "$ref": "#/components/schemas/MemberDto"
           }
         }
       },
@@ -9830,7 +11736,9 @@
         "enum": [
           "folder",
           "file",
-          "album"
+          "album",
+          "music_album",
+          "playlist"
         ]
       },
       "SubjectRef": {
@@ -10047,6 +11955,144 @@
           "refresh_token": {
             "type": "string",
             "description": "`sqr_…`. Store it securely; it is shown once."
+          }
+        }
+      },
+      "TrackDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "artist_id",
+          "artist",
+          "album_id",
+          "album",
+          "album_artist",
+          "duration_ms",
+          "codec",
+          "size",
+          "content_version",
+          "has_cover",
+          "added_at",
+          "favourite",
+          "mine"
+        ],
+        "properties": {
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "album": {
+            "type": "string"
+          },
+          "album_artist": {
+            "type": "string"
+          },
+          "album_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "artist_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bitrate_kbps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "codec": {
+            "type": "string",
+            "description": "\"mp3\", \"flac\", \"aac\", \"vorbis\", \"opus\", \"wav\"…"
+          },
+          "content_version": {
+            "type": "string",
+            "description": "Changes only when the content does: a cache key for downloads."
+          },
+          "disc_no": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "favourite": {
+            "type": "boolean",
+            "description": "Liked by the caller."
+          },
+          "genre": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_cover": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The file's node id: stream it from `/api/files/{id}/content`, its cover\nfrom `/api/files/{id}/thumbnail` when `has_cover`."
+          },
+          "mime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "In the caller's own library (they may delete it or add it to a playlist)."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_no": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TrackPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDto"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -10352,6 +12398,9 @@
     },
     {
       "name": "public"
+    },
+    {
+      "name": "music"
     }
   ]
 }

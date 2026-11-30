@@ -75,6 +75,54 @@ async fn renders_a_preview_in_a_child_process() {
     assert!(dir.path().join("preview.jpg").is_file());
 }
 
+/// Tags and the cover of an MP3 in the sandbox; a damaged file fails for good.
+#[tokio::test]
+async fn reads_music_in_a_child_process() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("track");
+    std::fs::write(&input, squirrel_media::testutil::audio::track_01_mp3()).unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let request = ExecRequest::Audio {
+        input: input.clone(),
+        out_dir: out.path().into(),
+        limits: DecodeLimits::default(),
+    };
+    let response = executor(Duration::from_secs(60))
+        .run(request)
+        .await
+        .unwrap();
+    let ExecResponse::Audio {
+        info,
+        rendered: Some(_),
+    } = response
+    else {
+        panic!("unexpected {response:?}");
+    };
+    assert_eq!(info.title.as_deref(), Some("Winter Storage"));
+    assert!(out.path().join("thumb.webp").is_file());
+
+    std::fs::write(&input, b"fLaC\x80\x00\x00\x22").unwrap();
+    let request = ExecRequest::Audio {
+        input,
+        out_dir: out.path().into(),
+        limits: DecodeLimits::default(),
+    };
+    let response = executor(Duration::from_secs(60))
+        .run(request)
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            response,
+            ExecResponse::Failed {
+                retryable: false,
+                ..
+            }
+        ),
+        "{response:?}"
+    );
+}
+
 #[test]
 fn the_probe_flag_reports_libvips() {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_squirrel"))

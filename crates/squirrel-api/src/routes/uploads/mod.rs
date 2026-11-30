@@ -35,6 +35,30 @@ pub(crate) async fn enqueue_media(
     Ok(())
 }
 
+/// Only audio goes into a Music root.
+pub(crate) fn check_section(folder: &NodeRecord, mime: &str) -> Result<(), ApiError> {
+    if folder.in_section() && MediaKind::for_mime(mime) != Some(MediaKind::Audio) {
+        return Err(ApiError::Validation(
+            "only audio files (MP3, FLAC, AAC, Ogg, Opus, WAV) go in Music".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Where an upload may go: a folder of the caller's or shared with them for
+/// writing, or the caller's own Music root.
+async fn upload_target(state: &AppState, user: Uuid, parent_id: Uuid) -> Result<Uuid, ApiError> {
+    match access::writable_folder(state, user, parent_id).await {
+        Ok(folder) => Ok(folder.node.owner_id),
+        Err(ApiError::NotFound)
+            if squirrel_db::music::root_id(&state.pool, user).await? == parent_id =>
+        {
+            Ok(user)
+        }
+        Err(err) => Err(err),
+    }
+}
+
 /// A session writing into someone else's folder stays usable only while its
 /// uploader may still write there: a revoked or downgraded share, or a folder
 /// moved out of the share or trashed, ends it (`not_found`).
@@ -89,10 +113,9 @@ pub async fn create_upload(
         return Err(ApiError::RateLimited);
     }
     let input = create::UploadInput::parse(request, caller.device().map(|device| device.id))?;
-    // Into the caller's folder, or a folder shared with them for writing.
-    let folder = access::writable_folder(&state, owner_id, input.parent_id).await?;
+    // Into the caller's folder, a folder shared with them for writing, or Music.
     let target = create::Target {
-        owner_id: folder.node.owner_id,
+        owner_id: upload_target(&state, owner_id, input.parent_id).await?,
         uploader: owner_id,
     };
     if let Some(node) = create::link_existing(&state, target, &input).await? {

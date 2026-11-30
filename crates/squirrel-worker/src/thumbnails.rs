@@ -10,6 +10,7 @@ use squirrel_media::exec::{ExecRequest, ExecResponse, MAX_INPUT_BYTES};
 use squirrel_media::render::{Rendered, THUMBS_VERSION};
 use squirrel_storage::{Scratch, StorageError};
 
+use crate::audio_job;
 use crate::context::MediaContext;
 use crate::jobs::ShaPayload;
 use crate::outcome;
@@ -42,6 +43,14 @@ pub async fn run(ctx: &MediaContext, job: JobContext) -> Result<(), JobError> {
         }
         return pdf_job::run(ctx, &job, &hash, steps).await;
     }
+    if media.kind() == MediaKind::Audio {
+        // One read for the tags (metadata) and the embedded cover (thumbnails).
+        let tags_pending = media.metadata_state() == MediaState::Pending;
+        if current && !tags_pending {
+            return Ok(());
+        }
+        return audio_job::run(ctx, &job, &hash).await;
+    }
     if current {
         return Ok(());
     }
@@ -72,7 +81,8 @@ pub async fn run(ctx: &MediaContext, job: JobContext) -> Result<(), JobError> {
             ExecResponse::Pdf { .. }
             | ExecResponse::Preview { .. }
             | ExecResponse::Probe { .. }
-            | ExecResponse::VisualHash { .. },
+            | ExecResponse::VisualHash { .. }
+            | ExecResponse::Audio { .. },
         ) => {
             let reason = "unexpected sandbox response";
             mark(ctx, &sha256, MediaState::Failed, reason).await
@@ -113,6 +123,8 @@ fn unsupported_reason(
         // Handled by `pdf_job` before this is asked.
         MediaKind::Pdf => ctx.pdfium().err(),
         MediaKind::Text => Some("no preview for text"),
+        // Handled by `audio_job` before this is asked.
+        MediaKind::Audio => None,
     }
 }
 

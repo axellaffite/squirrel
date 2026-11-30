@@ -139,6 +139,63 @@ pub fn decode_timeline(raw: &str) -> Result<TimelineCursor, ApiError> {
     })
 }
 
+/// A music listing's cursor: the lowercased name (itself base64url, as tags
+/// may hold any character) or the time, then the id.
+pub fn encode_music(
+    sort: squirrel_db::music::library::Sort,
+    cursor: &squirrel_db::music::library::Cursor,
+) -> String {
+    use squirrel_db::music::library::Sort;
+    match sort {
+        Sort::Title => encode(&URL_SAFE_NO_PAD.encode(&cursor.key), &cursor.id.to_string()),
+        Sort::Recent => encode(
+            &cursor.at.unix_timestamp_nanos().to_string(),
+            &cursor.id.to_string(),
+        ),
+    }
+}
+
+pub fn decode_music(
+    sort: squirrel_db::music::library::Sort,
+    raw: &str,
+) -> Result<squirrel_db::music::library::Cursor, ApiError> {
+    use squirrel_db::music::library::{Cursor, Sort};
+    let (first, id) = decode(raw)?;
+    let id: Uuid = id.parse().map_err(|_| invalid())?;
+    Ok(match sort {
+        Sort::Title => {
+            let key = URL_SAFE_NO_PAD.decode(first).map_err(|_| invalid())?;
+            let key = String::from_utf8(key).map_err(|_| invalid())?;
+            if key.contains('\0') {
+                return Err(invalid());
+            }
+            Cursor {
+                key,
+                at: OffsetDateTime::UNIX_EPOCH,
+                id,
+            }
+        }
+        Sort::Recent => Cursor {
+            key: String::new(),
+            at: cursor_time(&first)?,
+            id,
+        },
+    })
+}
+
+/// A playlist page resumes after this position.
+pub fn encode_position(position: i64) -> String {
+    encode("p", &position.to_string())
+}
+
+pub fn decode_position(raw: &str) -> Result<i64, ApiError> {
+    let (tag, position) = decode(raw)?;
+    if tag != "p" {
+        return Err(invalid());
+    }
+    position.parse().map_err(|_| invalid())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

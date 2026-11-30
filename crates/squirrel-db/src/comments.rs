@@ -38,10 +38,8 @@ const SELECT: &str = "SELECT c.id, c.owner_id, c.author_id, u.username AS author
        FROM comments c LEFT JOIN users u ON u.id = c.author_id";
 
 fn subject_ids(subject: Subject) -> (Option<Uuid>, Option<Uuid>) {
-    match subject {
-        Subject::Node(id) => (Some(id), None),
-        Subject::Album(id) => (None, Some(id)),
-    }
+    // Music has no comments: both `None`, which matches nothing.
+    (subject.node_id(), subject.album_id())
 }
 
 /// A page of the thread, oldest first.

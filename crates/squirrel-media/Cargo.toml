@@ -17,6 +17,7 @@ blurhash.workspace = true
 fast_image_resize.workspace = true
 libheif-rs = { workspace = true, optional = true }
 libvips = { workspace = true, optional = true }
+lofty.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 webp.workspace = true
@@ -40,4 +41,6 @@ name = "make_heic_source"
 required-features = ["test-util"]
 
 [dev-dependencies]
+# Itself with `test-util`, for the integration tests' fixture generators.
+squirrel-media = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true

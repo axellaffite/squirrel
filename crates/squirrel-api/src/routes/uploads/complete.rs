@@ -165,7 +165,7 @@ async fn store_and_link(
         .await
         .map_err(|err| retry(DbError::from(err)))?;
     let quota_bytes = quota::lock_owner(&mut tx, owner_id).await.map_err(retry)?;
-    nodes::find_live_folder(&mut *tx, owner_id, session.parent_id)
+    let folder = nodes::find_live_folder(&mut *tx, owner_id, session.parent_id)
         .await
         .map_err(retry)?
         .ok_or_else(|| {
@@ -173,6 +173,7 @@ async fn store_and_link(
                 "the destination folder no longer exists".into(),
             ))
         })?;
+    super::check_section(&folder, mime).map_err(discard)?;
     quota::ensure_room(
         &mut tx,
         owner_id,

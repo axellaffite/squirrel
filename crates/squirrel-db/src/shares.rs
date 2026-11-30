@@ -13,25 +13,48 @@ use crate::access::Access;
 pub const MAX_SHARES: i64 = 1000;
 
 /// What is shared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Subject {
     Node(Uuid),
     Album(Uuid),
+    /// A music album, shared for reading only.
+    MusicAlbum(Uuid),
+    /// A playlist, shared for reading only.
+    Playlist(Uuid),
 }
 
 impl Subject {
-    fn node_id(self) -> Option<Uuid> {
+    pub(crate) fn node_id(self) -> Option<Uuid> {
         match self {
             Self::Node(id) => Some(id),
-            Self::Album(_) => None,
+            Self::Album(_) | Self::MusicAlbum(_) | Self::Playlist(_) => None,
         }
     }
 
-    fn album_id(self) -> Option<Uuid> {
+    pub(crate) fn album_id(self) -> Option<Uuid> {
         match self {
             Self::Album(id) => Some(id),
-            Self::Node(_) => None,
+            Self::Node(_) | Self::MusicAlbum(_) | Self::Playlist(_) => None,
         }
+    }
+
+    pub(crate) fn music_album_id(self) -> Option<Uuid> {
+        match self {
+            Self::MusicAlbum(id) => Some(id),
+            Self::Node(_) | Self::Album(_) | Self::Playlist(_) => None,
+        }
+    }
+
+    pub(crate) fn playlist_id(self) -> Option<Uuid> {
+        match self {
+            Self::Playlist(id) => Some(id),
+            Self::Node(_) | Self::Album(_) | Self::MusicAlbum(_) => None,
+        }
+    }
+
+    /// Music is shared for reading only.
+    pub fn is_music(self) -> bool {
+        matches!(self, Self::MusicAlbum(_) | Self::Playlist(_))
     }
 }
 
@@ -65,6 +88,8 @@ pub struct ShareRecord {
     pub recipient_id: Uuid,
     pub node_id: Option<Uuid>,
     pub album_id: Option<Uuid>,
+    pub music_album_id: Option<Uuid>,
+    pub playlist_id: Option<Uuid>,
     permission: String,
     pub created_at: OffsetDateTime,
     /// The other side: the recipient in a subject's list, the owner in
@@ -74,6 +99,22 @@ pub struct ShareRecord {
 }
 
 impl ShareRecord {
+    /// What is shared. The CHECK constraint guarantees exactly one subject.
+    pub fn subject(&self) -> Subject {
+        match (
+            self.node_id,
+            self.album_id,
+            self.music_album_id,
+            self.playlist_id,
+        ) {
+            (Some(id), ..) => Subject::Node(id),
+            (None, Some(id), ..) => Subject::Album(id),
+            (None, None, Some(id), _) => Subject::MusicAlbum(id),
+            (None, None, None, Some(id)) => Subject::Playlist(id),
+            (None, None, None, None) => Subject::Album(Uuid::nil()),
+        }
+    }
+
     pub fn permission(&self) -> Permission {
         if self.permission == "write" {
             Permission::Write
@@ -83,8 +124,18 @@ impl ShareRecord {
     }
 }
 
-const COLUMNS: &str =
-    "s.id, s.owner_id, s.recipient_id, s.node_id, s.album_id, s.permission, s.created_at";
+const COLUMNS: &str = "s.id, s.owner_id, s.recipient_id, s.node_id, s.album_id, \
+     s.music_album_id, s.playlist_id, s.permission, s.created_at";
+
+/// Matches the share rows of a subject bound as `$a, $b, $c, $d` (node,
+/// album, music album, playlist; three of them NULL).
+fn subject_filter(first: u8) -> String {
+    let [a, b, c, d] = [first, first + 1, first + 2, first + 3];
+    format!(
+        "(s.node_id = ${a} OR s.album_id = ${b} OR s.music_album_id = ${c} \
+          OR s.playlist_id = ${d})"
+    )
+}
 
 /// Shares `subject` (one of `owner_id`'s, checked by the caller) with
 /// `recipient_id`, or changes the permission of the existing share.
@@ -98,6 +149,9 @@ pub async fn upsert(
     if owner_id == recipient_id {
         return Err(DbError::InvalidInput("you cannot share with yourself"));
     }
+    if subject.is_music() && permission == Permission::Write {
+        return Err(DbError::InvalidInput("music is shared for reading only"));
+    }
     let mut tx = pool.begin().await?;
     if let Subject::Album(album_id) = subject
         && permission == Permission::Write
@@ -106,15 +160,18 @@ pub async fn upsert(
         // Nobody contributes to a dynamic album: it is shared for reading.
         return Err(DbError::DynamicAlbum);
     }
-    let existing: Option<(Uuid, String)> = sqlx::query_as(
-        "SELECT id, permission FROM shares \
-          WHERE recipient_id = $1 AND (node_id = $2 OR album_id = $3) FOR UPDATE",
-    )
-    .bind(recipient_id)
-    .bind(subject.node_id())
-    .bind(subject.album_id())
-    .fetch_optional(&mut *tx)
-    .await?;
+    let sql = format!(
+        "SELECT id, permission FROM shares s WHERE recipient_id = $1 AND {} FOR UPDATE",
+        subject_filter(2)
+    );
+    let existing: Option<(Uuid, String)> = sqlx::query_as(&sql)
+        .bind(recipient_id)
+        .bind(subject.node_id())
+        .bind(subject.album_id())
+        .bind(subject.music_album_id())
+        .bind(subject.playlist_id())
+        .fetch_optional(&mut *tx)
+        .await?;
     let id = match existing {
         Some((id, previous)) => {
             sqlx::query("UPDATE shares SET permission = $2 WHERE id = $1")
@@ -130,14 +187,17 @@ pub async fn upsert(
         None => {
             let id = Uuid::now_v7();
             sqlx::query(
-                "INSERT INTO shares (id, owner_id, recipient_id, node_id, album_id, permission) \
-                 VALUES ($1, $2, $3, $4, $5, $6)",
+                "INSERT INTO shares (id, owner_id, recipient_id, node_id, album_id, \
+                                     music_album_id, playlist_id, permission) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
             )
             .bind(id)
             .bind(owner_id)
             .bind(recipient_id)
             .bind(subject.node_id())
             .bind(subject.album_id())
+            .bind(subject.music_album_id())
+            .bind(subject.playlist_id())
             .bind(permission.as_str())
             .execute(&mut *tx)
             .await?;
@@ -174,12 +234,15 @@ pub async fn for_subject(pool: &PgPool, subject: Subject) -> Result<Vec<ShareRec
     let sql = format!(
         "SELECT {COLUMNS}, u.username AS person_username, u.display_name AS person_display_name \
            FROM shares s JOIN users u ON u.id = s.recipient_id \
-          WHERE s.node_id = $1 OR s.album_id = $2 \
-          ORDER BY s.created_at, s.id LIMIT $3"
+          WHERE {} \
+          ORDER BY s.created_at, s.id LIMIT $5",
+        subject_filter(1)
     );
     Ok(sqlx::query_as::<_, ShareRecord>(&sql)
         .bind(subject.node_id())
         .bind(subject.album_id())
+        .bind(subject.music_album_id())
+        .bind(subject.playlist_id())
         .bind(MAX_SHARES)
         .fetch_all(pool)
         .await?)
@@ -227,7 +290,7 @@ pub async fn shared_with(pool: &PgPool, recipient_id: Uuid) -> Result<Vec<ShareR
         "SELECT {COLUMNS}, u.username AS person_username, u.display_name AS person_display_name \
            FROM shares s JOIN users u ON u.id = s.owner_id \
            LEFT JOIN nodes n ON n.id = s.node_id \
-          WHERE s.recipient_id = $1 AND (s.album_id IS NOT NULL OR n.deleted_at IS NULL) \
+          WHERE s.recipient_id = $1 AND (s.node_id IS NULL OR n.deleted_at IS NULL) \
             AND u.disabled_at IS NULL \
           ORDER BY s.created_at DESC, s.id DESC LIMIT $2"
     );
@@ -245,7 +308,7 @@ pub async fn shared_by(pool: &PgPool, owner_id: Uuid) -> Result<Vec<ShareRecord>
         "SELECT {COLUMNS}, u.username AS person_username, u.display_name AS person_display_name \
            FROM shares s JOIN users u ON u.id = s.recipient_id \
            LEFT JOIN nodes n ON n.id = s.node_id \
-          WHERE s.owner_id = $1 AND (s.album_id IS NOT NULL OR n.deleted_at IS NULL) \
+          WHERE s.owner_id = $1 AND (s.node_id IS NULL OR n.deleted_at IS NULL) \
             AND u.disabled_at IS NULL \
           ORDER BY s.created_at DESC, s.id DESC LIMIT $2"
     );

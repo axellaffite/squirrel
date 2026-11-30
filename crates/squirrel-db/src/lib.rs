@@ -24,6 +24,7 @@ pub mod invitations;
 pub mod media;
 pub mod ml_settings;
 pub mod ml_status;
+pub mod music;
 pub mod nodes;
 pub mod notifications;
 mod page;

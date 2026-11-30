@@ -82,10 +82,10 @@ pub struct NewPublicLink<'a> {
 
 /// Creates a link to `subject` (one of `owner_id`'s, checked by the caller).
 pub async fn create(pool: &PgPool, new: &NewPublicLink<'_>) -> Result<PublicLinkRecord, DbError> {
-    let (node_id, album_id) = match new.subject {
-        Subject::Node(id) => (Some(id), None),
-        Subject::Album(id) => (None, Some(id)),
-    };
+    if new.subject.is_music() {
+        return Err(DbError::InvalidInput("music has no public links"));
+    }
+    let (node_id, album_id) = (new.subject.node_id(), new.subject.album_id());
     let sql = format!(
         "INSERT INTO public_links AS l \
                 (id, owner_id, node_id, album_id, token_hash, password_hash, expires_at) \
@@ -108,12 +108,10 @@ pub async fn for_subject(
     pool: &PgPool,
     subject: Subject,
 ) -> Result<Vec<PublicLinkRecord>, DbError> {
-    let filter = match subject {
-        Subject::Node(_) => "l.node_id = $1",
-        Subject::Album(_) => "l.album_id = $1",
-    };
-    let id = match subject {
-        Subject::Node(id) | Subject::Album(id) => id,
+    let (filter, id) = match subject {
+        Subject::Node(id) => ("l.node_id = $1", id),
+        Subject::Album(id) => ("l.album_id = $1", id),
+        Subject::MusicAlbum(_) | Subject::Playlist(_) => return Ok(Vec::new()),
     };
     let sql = format!(
         "SELECT {COLUMNS} FROM public_links l WHERE {filter} \
@@ -128,10 +126,7 @@ pub async fn for_subject(
 
 /// How many links `subject` has, expired ones included.
 pub async fn count_for_subject(pool: &PgPool, subject: Subject) -> Result<i64, DbError> {
-    let (node_id, album_id) = match subject {
-        Subject::Node(id) => (Some(id), None),
-        Subject::Album(id) => (None, Some(id)),
-    };
+    let (node_id, album_id) = (subject.node_id(), subject.album_id());
     Ok(
         sqlx::query_scalar("SELECT count(*) FROM public_links WHERE node_id = $1 OR album_id = $2")
             .bind(node_id)
@@ -192,6 +187,7 @@ pub async fn node_in_link(
     let reachable = match link.subject() {
         Subject::Node(root) => in_subtree(pool, link.owner_id, root, id).await?,
         Subject::Album(album) => in_album(pool, album, id).await?,
+        Subject::MusicAlbum(_) | Subject::Playlist(_) => false,
     };
     if !reachable {
         return Ok(None);

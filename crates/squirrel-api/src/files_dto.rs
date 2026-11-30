@@ -35,6 +35,15 @@ pub struct NodeDto {
     /// Set when a thumbnail is ready (`GET /api/files/{id}/thumbnail`); `null`
     /// otherwise, and in listings that do not look thumbnails up.
     pub thumbnail: Option<ThumbnailRef>,
+    /// Set for a file of a section outside the tree (only seen in the trash):
+    /// restoring it puts it back there.
+    pub section: Option<NodeSection>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum NodeSection {
+    Music,
 }
 
 /// A ready thumbnail of a file.
@@ -83,6 +92,7 @@ impl From<&NodeRecord> for NodeDto {
             created_at: node.created_at,
             modified_at: node.modified_at,
             thumbnail: None,
+            section: node.section.as_deref().map(|_| NodeSection::Music),
         }
     }
 }

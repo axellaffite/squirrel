@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{admin, hash, raw_file, root};
+use common::{hash, raw_file};
 use sqlx::PgPool;
 use squirrel_core::MediaKind;
 use squirrel_db::{clip, media};
@@ -53,6 +53,27 @@ async fn image(
     sha
 }
 
+/// An account and its `Files` root, written with the schema of the time (the
+/// current code writes columns later migrations add).
+async fn old_owner(pool: &PgPool) -> (uuid::Uuid, uuid::Uuid) {
+    let owner: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO users (id, username, display_name, password_hash, role) \
+         VALUES (gen_random_uuid(), 'alice', 'alice', 'x', 'admin') RETURNING id",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let files = sqlx::query_scalar(
+        "INSERT INTO nodes (id, owner_id, parent_id, name, kind) \
+         VALUES (gen_random_uuid(), $1, NULL, 'Files', 'folder') RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    (owner, files)
+}
+
 async fn count(pool: &PgPool, table: &str) -> i64 {
     sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
         .fetch_one(pool)
@@ -63,8 +84,7 @@ async fn count(pool: &PgPool, table: &str) -> i64 {
 #[sqlx::test(migrations = false)]
 async fn the_upgrade_drops_b32_data_and_queues_every_image_again(pool: PgPool) {
     migrate_before(&pool, SIGLIP2).await;
-    let owner = admin(&pool).await.id;
-    let files = root(&pool, owner, "Files").await.id;
+    let (owner, files) = old_owner(&pool).await;
     let embedded = image(&pool, owner, files, 'a', "ready").await;
     let failed = image(&pool, owner, files, 'b', "failed").await;
     let broken = image(&pool, owner, files, 'c', "unsupported").await;

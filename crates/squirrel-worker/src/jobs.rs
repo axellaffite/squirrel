@@ -191,6 +191,13 @@ pub fn follow_ups(media: &MediaRecord, background: bool) -> Vec<NewJob> {
     let sha = media.sha256.as_str();
     let pending = |state: MediaState| state == MediaState::Pending;
     let mut jobs = Vec::new();
+    if media.kind() == squirrel_core::MediaKind::Audio {
+        // Tags and cover come from the thumbnails job's single read.
+        if pending(media.metadata_state()) || pending(media.thumbs_state()) {
+            jobs.push(thumbnails(sha, background));
+        }
+        return jobs;
+    }
     if pending(media.metadata_state()) {
         jobs.push(extract_metadata(sha, background));
     }

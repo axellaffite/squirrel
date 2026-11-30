@@ -26,6 +26,8 @@ pub struct NotificationRecord {
     kind: String,
     pub node_id: Option<Uuid>,
     pub album_id: Option<Uuid>,
+    pub music_album_id: Option<Uuid>,
+    pub playlist_id: Option<Uuid>,
     pub share_id: Option<Uuid>,
     pub comment_id: Option<Uuid>,
     /// `None` once the actor's account was deleted.
@@ -54,11 +56,18 @@ impl NotificationRecord {
     }
 
     pub fn subject(&self) -> Subject {
-        match (self.node_id, self.album_id) {
-            (Some(node), _) => Subject::Node(node),
-            (None, Some(album)) => Subject::Album(album),
+        match (
+            self.node_id,
+            self.album_id,
+            self.music_album_id,
+            self.playlist_id,
+        ) {
+            (Some(node), ..) => Subject::Node(node),
+            (None, Some(album), ..) => Subject::Album(album),
+            (None, None, Some(album), _) => Subject::MusicAlbum(album),
+            (None, None, None, Some(playlist)) => Subject::Playlist(playlist),
             // The schema's CHECK rules this out.
-            (None, None) => Subject::Album(Uuid::nil()),
+            (None, None, None, None) => Subject::Album(Uuid::nil()),
         }
     }
 }
@@ -74,8 +83,10 @@ pub struct NotificationCursor {
 /// permission change adds nothing).
 pub async fn for_share(pool: &PgPool, share_id: Uuid) -> Result<(), DbError> {
     sqlx::query(
-        "INSERT INTO notifications (id, user_id, kind, actor_id, node_id, album_id, share_id) \
-         SELECT $2, s.recipient_id, 'share', s.owner_id, s.node_id, s.album_id, s.id \
+        "INSERT INTO notifications (id, user_id, kind, actor_id, node_id, album_id, \
+                                    music_album_id, playlist_id, share_id) \
+         SELECT $2, s.recipient_id, 'share', s.owner_id, s.node_id, s.album_id, \
+                s.music_album_id, s.playlist_id, s.id \
            FROM shares s WHERE s.id = $1 \
          ON CONFLICT (share_id) WHERE share_id IS NOT NULL DO NOTHING",
     )
@@ -125,15 +136,18 @@ pub async fn for_comment(pool: &PgPool, comment_id: Uuid) -> Result<u64, DbError
     Ok(inserted.rows_affected())
 }
 
-const SELECT: &str = "SELECT n.id, n.kind, n.node_id, n.album_id, n.share_id, n.comment_id, \
+const SELECT: &str = "SELECT n.id, n.kind, n.node_id, n.album_id, n.music_album_id, \
+            n.playlist_id, n.share_id, n.comment_id, \
             a.username AS actor_username, a.display_name AS actor_display_name, \
-            COALESCE(nd.name, al.name) AS subject_name, \
+            COALESCE(nd.name, al.name, ma.title, pl.name) AS subject_name, \
             COALESCE(nd.kind = 'folder', false) AS subject_is_folder, nd.mime AS subject_mime, \
             s.permission, c.body AS comment_body, n.created_at, n.read_at \
        FROM notifications n \
        LEFT JOIN users a ON a.id = n.actor_id \
        LEFT JOIN nodes nd ON nd.id = n.node_id \
        LEFT JOIN albums al ON al.id = n.album_id \
+       LEFT JOIN music_albums ma ON ma.id = n.music_album_id \
+       LEFT JOIN playlists pl ON pl.id = n.playlist_id \
        LEFT JOIN shares s ON s.id = n.share_id \
        LEFT JOIN comments c ON c.id = n.comment_id";
 

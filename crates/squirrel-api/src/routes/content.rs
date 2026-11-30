@@ -71,7 +71,9 @@ pub async fn file_content(
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     // Download slots are counted per caller, whoever owns the file.
-    let node = access::file(&state, caller.user.id, id).await?.node;
+    let node = access::readable_file(&state, caller.user.id, id)
+        .await?
+        .node;
     serve(
         &state,
         &node,

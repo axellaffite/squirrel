@@ -107,9 +107,9 @@ fn confinement(request: &ExecRequest) -> Confinement {
         .map(|paths| std::env::split_paths(&paths).collect::<Vec<_>>())
         .unwrap_or_default();
     let (read, write) = match request {
-        ExecRequest::Image { input, out_dir, .. } | ExecRequest::Preview { input, out_dir, .. } => {
-            (vec![input.clone()], vec![out_dir.clone()])
-        }
+        ExecRequest::Image { input, out_dir, .. }
+        | ExecRequest::Preview { input, out_dir, .. }
+        | ExecRequest::Audio { input, out_dir, .. } => (vec![input.clone()], vec![out_dir.clone()]),
         ExecRequest::Pdf {
             input,
             out_dir,
@@ -136,7 +136,10 @@ fn operation_limits(request: &ExecRequest) -> Vec<(Resource, u64)> {
             (Resource::As, PREVIEW_MEMORY_MB * 1024 * 1024),
             (Resource::Cpu, PREVIEW_CPU_SECS),
         ],
-        ExecRequest::Image { .. } | ExecRequest::Pdf { .. } => Vec::new(),
+        // A music file's tags and its cover (up to 16 MiB of image): the thumbnail limits.
+        ExecRequest::Image { .. } | ExecRequest::Pdf { .. } | ExecRequest::Audio { .. } => {
+            Vec::new()
+        }
     }
 }
 
@@ -222,6 +225,17 @@ mod tests {
         };
         assert!(super::confinement(&hash).write.is_empty());
         assert!(super::confinement(&ExecRequest::Probe).write.is_empty());
+        let track = ExecRequest::Audio {
+            input: "/data/blobs/ef/gh".into(),
+            out_dir: "/data/tmp/track".into(),
+            limits: squirrel_media::thumbs::DecodeLimits::default(),
+        };
+        let confinement = super::confinement(&track);
+        assert!(confinement.read.contains(&"/data/blobs/ef/gh".into()));
+        assert_eq!(
+            confinement.write,
+            [std::path::PathBuf::from("/data/tmp/track")]
+        );
     }
 
     #[test]

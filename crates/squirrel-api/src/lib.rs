@@ -24,6 +24,7 @@ mod holder;
 mod input;
 pub mod maintenance;
 pub mod ml;
+mod music_dto;
 mod notifications_dto;
 mod people_dto;
 mod photos_dto;
@@ -86,7 +87,7 @@ const CHUNK_TIMEOUT: Duration = Duration::from_secs(5 * 60);
         (name = "storage"), (name = "jobs"), (name = "photos"), (name = "albums"),
         (name = "search"), (name = "devices"), (name = "sync"), (name = "explore"), (name = "ml"), (name = "people"),
         (name = "duplicates"), (name = "sharing"), (name = "comments"), (name = "notifications"),
-        (name = "friends"), (name = "public")
+        (name = "friends"), (name = "public"), (name = "music")
     ),
     // Schemas only referenced from query parameters are not collected from
     // the routes: list them here.
@@ -318,6 +319,37 @@ fn json_routes() -> OpenApiRouter<AppState> {
             routes::ml_settings::get_ml_settings,
             routes::ml_settings::update_ml_settings
         ))
+        .routes(routes!(routes::music::music_overview))
+        .routes(routes!(routes::music::library::list_artists))
+        .routes(routes!(routes::music::library::get_artist))
+        .routes(routes!(routes::music::library::list_music_albums))
+        .routes(routes!(routes::music::library::get_music_album))
+        .routes(routes!(routes::music::library::list_tracks))
+        .routes(routes!(routes::music::library::delete_tracks))
+        .routes(routes!(
+            routes::music::playlists::list_playlists,
+            routes::music::playlists::create_playlist
+        ))
+        .routes(routes!(
+            routes::music::playlists::get_playlist,
+            routes::music::playlists::rename_playlist,
+            routes::music::playlists::delete_playlist
+        ))
+        .routes(routes!(
+            routes::music::playlists::playlist_items,
+            routes::music::playlists::add_playlist_items
+        ))
+        .routes(routes!(routes::music::playlists::remove_playlist_items))
+        .routes(routes!(routes::music::playlists::move_playlist_item))
+        .routes(routes!(
+            routes::music::activity::like_track,
+            routes::music::activity::unlike_track
+        ))
+        .routes(routes!(
+            routes::music::activity::like_album,
+            routes::music::activity::unlike_album
+        ))
+        .routes(routes!(routes::music::activity::record_plays))
         .routes(routes!(
             routes::albums::list_albums,
             routes::albums::create_album
@@ -377,6 +409,7 @@ fn search_routes(config: &ApiConfig) -> OpenApiRouter<AppState> {
     let routes = OpenApiRouter::new()
         .routes(routes!(routes::search::search_documents))
         .routes(routes!(routes::photo_search::search_photos))
+        .routes(routes!(routes::music::search_music))
         .layer(DefaultBodyLimit::max(API_BODY_LIMIT));
     let searches = rate_limit::apply(
         routes,

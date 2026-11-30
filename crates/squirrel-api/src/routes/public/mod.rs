@@ -151,6 +151,8 @@ pub async fn public_link_info(
             };
             (PublicLinkKind::Album, None, Some(dto))
         }
+        // Music has no public links.
+        Subject::MusicAlbum(_) | Subject::Playlist(_) => return Err(ApiError::NotFound),
     };
     Ok(Json(PublicLinkInfo {
         locked: false,

@@ -29,7 +29,7 @@ pub async fn run(ctx: &MediaContext, job: JobContext) -> Result<(), JobError> {
         return Ok(()); // the blob was collected meanwhile
     };
     match media.kind() {
-        MediaKind::Image => Ok(()),
+        MediaKind::Image | MediaKind::Audio => Ok(()),
         MediaKind::Text if media.text_state() == MediaState::Ready => Ok(()),
         MediaKind::Text => plain_text(ctx, &job, &sha256, &hash).await,
         // Already stored, or settled otherwise.

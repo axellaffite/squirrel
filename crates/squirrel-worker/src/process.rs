@@ -70,5 +70,12 @@ pub async fn run(ctx: &MediaContext, job: JobContext) -> Result<(), JobError> {
             .map_err(JobError::retry)?;
     }
     tx.commit().await.map_err(JobError::retry)?;
+    if kind == MediaKind::Audio && node.in_section() {
+        // A copy of a file already read: catalogued now. Otherwise the
+        // thumbnails job catalogues it once the tags are known.
+        squirrel_db::music::catalog::catalog_node(&ctx.pool, node.id)
+            .await
+            .map_err(JobError::retry)?;
+    }
     Ok(())
 }

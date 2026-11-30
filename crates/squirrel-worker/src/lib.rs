@@ -1,6 +1,7 @@
 //! Media job handlers: glue between Postgres, the blob store and
 //! `squirrel-media`. Untrusted decoding goes through [`exec::Executor`].
 
+mod audio_job;
 pub mod backfill;
 pub mod clip_job;
 pub mod cluster_job;

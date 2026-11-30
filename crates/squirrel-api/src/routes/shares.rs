@@ -17,12 +17,16 @@ use crate::error::{ApiError, ErrorBody};
 use crate::extract::Caller;
 use crate::files_dto::NodeDto;
 use crate::input::{ApiJson, ApiPath, ApiQuery};
+use crate::music_dto::{MusicAlbumDto, PlaylistDto};
 use crate::routes::albums::{Viewpoint, dtos};
 use crate::routes::notifications::announce_share;
 use crate::sharing_dto::{
-    CreateShareRequest, MemberDto, ShareDto, SharedByMeDto, SharedItemDto, SubjectRef,
+    CreateShareRequest, MemberDto, ShareDto, SharePermission, ShareSubjectRef, SharedByMeDto,
+    SharedItemDto,
 };
 use crate::state::AppState;
+use squirrel_db::music::library as music_library;
+use squirrel_db::music::playlists as music_playlists;
 
 /// The subject's owner and the caller's access to it (`not_found` without any).
 pub(crate) async fn subject_access(
@@ -37,6 +41,14 @@ pub(crate) async fn subject_access(
         }
         Subject::Album(id) => {
             let found = access::album(state, user, id).await?;
+            (found.owner_id, found.access)
+        }
+        Subject::MusicAlbum(id) => {
+            let found = access::music_album(state, user, id).await?;
+            (found.owner_id, found.access)
+        }
+        Subject::Playlist(id) => {
+            let found = access::playlist(state, user, id).await?;
             (found.owner_id, found.access)
         }
     })
@@ -62,6 +74,11 @@ pub async fn create_share(
     ApiJson(request): ApiJson<CreateShareRequest>,
 ) -> Result<(StatusCode, Json<ShareDto>), ApiError> {
     let subject = request.subject.subject()?;
+    if subject.is_music() && request.permission == SharePermission::Write {
+        return Err(ApiError::Validation(
+            "music is shared for reading only".into(),
+        ));
+    }
     owned_subject(&state, caller.user.id, subject).await?;
     let no_account = || ApiError::Validation("there is no account with this username".into());
     let username = Username::parse(request.username.trim()).map_err(|_| no_account())?;
@@ -91,7 +108,7 @@ pub async fn create_share(
 }
 
 #[utoipa::path(get, path = "/api/shares", security(("device_bearer" = []), ("session_cookie" = [])), tag = "sharing",
-    params(SubjectRef),
+    params(ShareSubjectRef),
     responses(
         (status = 200, body = Vec<ShareDto>, description = "The people it is shared with, in sharing order"),
         (status = 403, body = ErrorBody, description = "Only the owner sees who it is shared with"),
@@ -101,7 +118,7 @@ pub async fn create_share(
 pub async fn list_shares(
     State(state): State<AppState>,
     caller: Caller,
-    ApiQuery(subject): ApiQuery<SubjectRef>,
+    ApiQuery(subject): ApiQuery<ShareSubjectRef>,
 ) -> Result<Json<Vec<ShareDto>>, ApiError> {
     let subject = subject.subject()?;
     owned_subject(&state, caller.user.id, subject).await?;
@@ -137,19 +154,25 @@ pub async fn shared_with_me(
     let list = shares::shared_with(&state.pool, caller.user.id).await?;
     let mut nodes = node_dtos(&state, &list, Side::Recipient).await?;
     let mut albums = album_dtos(&state, &list, Side::Recipient).await?;
+    let mut music = MusicDtos::load(&state, caller.user.id, &list).await?;
     let items = list
         .iter()
         .filter_map(|share| {
             let node = share.node_id.and_then(|id| nodes.remove(&id));
             let album = share.album_id.and_then(|id| albums.remove(&id));
+            let (music_album, playlist) = music.take(share, Some(owner_of(share)));
             // A subject trashed or deleted meanwhile is left out.
-            (node.is_some() || album.is_some()).then(|| SharedItemDto {
+            let found =
+                node.is_some() || album.is_some() || music_album.is_some() || playlist.is_some();
+            found.then(|| SharedItemDto {
                 share_id: share.id,
                 owner: owner_of(share),
                 permission: share.permission().into(),
                 shared_at: share.created_at,
                 node,
                 album,
+                music_album,
+                playlist,
             })
         })
         .collect();
@@ -165,15 +188,21 @@ pub async fn shared_by_me(
     let list = shares::shared_by(&state.pool, caller.user.id).await?;
     let mut nodes = node_dtos(&state, &list, Side::Owner).await?;
     let mut albums = album_dtos(&state, &list, Side::Owner).await?;
+    let mut music = MusicDtos::load(&state, caller.user.id, &list).await?;
     let items = by_subject(&list)
         .into_iter()
         .filter_map(|(newest, people)| {
             let node = newest.node_id.and_then(|id| nodes.remove(&id));
             let album = newest.album_id.and_then(|id| albums.remove(&id));
+            let (music_album, playlist) = music.take(newest, None);
             // A subject deleted meanwhile is left out.
-            (node.is_some() || album.is_some()).then(|| SharedByMeDto {
+            let found =
+                node.is_some() || album.is_some() || music_album.is_some() || playlist.is_some();
+            found.then(|| SharedByMeDto {
                 node,
                 album,
+                music_album,
+                playlist,
                 people: people.into_iter().map(ShareDto::from).collect(),
                 shared_at: newest.created_at,
             })
@@ -186,9 +215,9 @@ pub async fn shared_by_me(
 /// that order, with all its shares oldest first.
 fn by_subject(list: &[ShareRecord]) -> Vec<(&ShareRecord, Vec<&ShareRecord>)> {
     let mut groups: Vec<(&ShareRecord, Vec<&ShareRecord>)> = Vec::new();
-    let mut index: HashMap<(Option<Uuid>, Option<Uuid>), usize> = HashMap::new();
+    let mut index: HashMap<Subject, usize> = HashMap::new();
     for share in list {
-        let key = (share.node_id, share.album_id);
+        let key = share.subject();
         match index.get(&key) {
             Some(&at) => groups[at].1.push(share),
             None => {
@@ -276,4 +305,51 @@ async fn album_dtos(
         .into_iter()
         .map(|album| (album.id, album))
         .collect())
+}
+
+/// The music albums and playlists of a list of shares, as the caller sees them.
+struct MusicDtos {
+    albums: HashMap<Uuid, MusicAlbumDto>,
+    playlists: HashMap<Uuid, squirrel_db::music::playlists::PlaylistRecord>,
+    caller: Uuid,
+}
+
+impl MusicDtos {
+    async fn load(state: &AppState, caller: Uuid, list: &[ShareRecord]) -> Result<Self, ApiError> {
+        let album_ids: Vec<Uuid> = list.iter().filter_map(|s| s.music_album_id).collect();
+        let playlist_ids: Vec<Uuid> = list.iter().filter_map(|s| s.playlist_id).collect();
+        let albums = music_library::albums_by_ids(&state.pool, &album_ids)
+            .await?
+            .iter()
+            .map(|album| (album.id, MusicAlbumDto::new(album, caller)))
+            .collect();
+        let playlists = music_playlists::by_ids(&state.pool, &playlist_ids)
+            .await?
+            .into_iter()
+            .map(|playlist| (playlist.id, playlist))
+            .collect();
+        Ok(Self {
+            albums,
+            playlists,
+            caller,
+        })
+    }
+
+    /// The music album or playlist of `share` (a copy: a subject may be
+    /// shared with several people).
+    fn take(
+        &mut self,
+        share: &ShareRecord,
+        shared_by: Option<MemberDto>,
+    ) -> (Option<MusicAlbumDto>, Option<PlaylistDto>) {
+        let album = share
+            .music_album_id
+            .and_then(|id| self.albums.get(&id).cloned());
+        let playlist = share.playlist_id.and_then(|id| {
+            self.playlists
+                .get(&id)
+                .map(|p| PlaylistDto::new(p, self.caller, shared_by))
+        });
+        (album, playlist)
+    }
 }

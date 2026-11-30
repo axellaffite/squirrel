@@ -17,6 +17,7 @@ pub mod invitations;
 pub mod jobs;
 pub mod join;
 pub mod ml_settings;
+pub mod music;
 pub mod nodes;
 pub mod notifications;
 pub mod people;

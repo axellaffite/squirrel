@@ -49,6 +49,10 @@ async fn visibility(
 ) -> Result<Option<Option<Uuid>>, DbError> {
     Ok(match record.subject() {
         Subject::Album(id) => access::album(&state.pool, user, id).await?.map(|_| None),
+        Subject::MusicAlbum(id) => access::music_album(&state.pool, user, id)
+            .await?
+            .map(|_| None),
+        Subject::Playlist(id) => access::playlist(&state.pool, user, id).await?.map(|_| None),
         Subject::Node(id) => access::node(&state.pool, user, id).await?.map(|found| {
             let parent_visible = found.access.is_owner()
                 || found.share_root.is_some_and(|root| root != found.node.id);

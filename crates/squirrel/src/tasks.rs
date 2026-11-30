@@ -90,7 +90,7 @@ pub fn spawn_all(state: &AppState) {
 
 /// Purges old trash, then collects garbage (blobs freed by this purge wait out
 /// their grace period and go on a later run), then forgets failed jobs older
-/// than [`FAILED_JOB_RETENTION`].
+/// than [`FAILED_JOB_RETENTION`], and music plays older than a year.
 fn spawn_storage_job(state: &AppState) {
     let storage_state = state.clone();
     spawn_periodic(STORAGE_INTERVAL, move || {
@@ -111,6 +111,11 @@ fn spawn_storage_job(state: &AppState) {
                 Ok(0) => {}
                 Ok(purged) => tracing::info!(purged, "purged old failed jobs"),
                 Err(err) => tracing::error!(error = %err, "failed to purge old failed jobs"),
+            }
+            match squirrel_db::music::activity::purge_old_plays(&state.pool).await {
+                Ok(0) => {}
+                Ok(purged) => tracing::info!(purged, "forgot old music plays"),
+                Err(err) => tracing::error!(error = %err, "failed to forget old music plays"),
             }
         }
     });

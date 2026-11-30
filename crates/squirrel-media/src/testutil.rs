@@ -1,5 +1,7 @@
 //! Test fixtures generated in code: no binary files with unclear licences.
 
+pub mod audio;
+
 use std::io::Cursor;
 
 use exif::experimental::Writer;

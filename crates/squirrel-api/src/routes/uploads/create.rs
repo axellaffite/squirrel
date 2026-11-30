@@ -134,9 +134,10 @@ pub async fn link_existing(
             "size does not match the content with this sha256".into(),
         ));
     }
-    nodes::find_live_folder(&mut *tx, owner_id, input.parent_id)
+    let folder = nodes::find_live_folder(&mut *tx, owner_id, input.parent_id)
         .await?
         .ok_or(ApiError::NotFound)?;
+    super::check_section(&folder, &blob.mime)?;
     if let Some(node) = nodes::find_live_file(
         &mut *tx,
         owner_id,

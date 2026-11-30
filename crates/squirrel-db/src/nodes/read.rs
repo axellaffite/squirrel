@@ -116,7 +116,7 @@ pub async fn list_children(
     let parent_filter = if parent_id.is_some() {
         "parent_id = $2"
     } else {
-        "parent_id IS NULL AND $2::uuid IS NULL"
+        "parent_id IS NULL AND $2::uuid IS NULL AND section IS NULL"
     };
     // A separate statement per case keeps the row comparison an Index Cond on
     // nodes_children_idx (an `$3 IS NULL OR …` would turn it into a Filter).

@@ -25,7 +25,7 @@ pub const DEFAULT_ROOTS: [&str; 3] = ["Photos", "Documents", "Files"];
 pub const RESTORE_FALLBACK_ROOT: &str = "Files";
 pub(crate) const LIVE_NAME_CONSTRAINT: &str = "nodes_live_name_key";
 pub(crate) const NODE_COLUMNS: &str = "id, owner_id, parent_id, name, kind, blob_sha256, size, \
-     mime, created_at, modified_at, deleted_at";
+     mime, created_at, modified_at, deleted_at, section";
 
 #[derive(Debug, Clone, FromRow)]
 pub struct NodeRecord {
@@ -40,6 +40,9 @@ pub struct NodeRecord {
     pub created_at: OffsetDateTime,
     pub modified_at: OffsetDateTime,
     pub deleted_at: Option<OffsetDateTime>,
+    /// The section outside the file tree the node belongs to (`music`), if any.
+    #[sqlx(default)]
+    pub section: Option<String>,
 }
 
 impl NodeRecord {
@@ -59,6 +62,11 @@ impl NodeRecord {
     pub fn is_root(&self) -> bool {
         self.parent_id.is_none()
     }
+
+    /// Whether the node lives in a section outside the file tree (Music).
+    pub fn in_section(&self) -> bool {
+        self.section.is_some()
+    }
 }
 
 /// Creates the default roots for a new user, inside the caller's transaction.
@@ -76,5 +84,6 @@ pub(crate) async fn create_default_roots(
         .execute(&mut *conn)
         .await?;
     }
+    crate::music::create_root(conn, owner_id).await?;
     Ok(())
 }

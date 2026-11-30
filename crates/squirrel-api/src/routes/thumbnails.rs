@@ -126,7 +126,9 @@ pub async fn thumbnail(
     // Access first: a node the caller may not see is exactly `not_found`, even
     // when the same bytes (and so the same derived files) exist.
     check_px(&query)?;
-    let node = access::file(&state, caller.user.id, id).await?.node;
+    let node = access::readable_file(&state, caller.user.id, id)
+        .await?
+        .node;
     serve(
         &state,
         &node,

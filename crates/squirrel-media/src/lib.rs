@@ -1,7 +1,8 @@
 //! Media understanding without I/O policy: EXIF, capture times, decoding,
-//! thumbnails, blurhash, PDFs and reverse geocoding. Callers decide where bytes
+//! thumbnails, blurhash, PDFs, music tags and reverse geocoding. Callers decide where bytes
 //! come from and where results go.
 
+pub mod audio;
 pub mod capture;
 pub mod exec;
 pub mod geo;

@@ -58,6 +58,8 @@ impl MediaState {
             MediaKind::Image => [Pending, Pending, Unsupported, Pending, Pending],
             MediaKind::Pdf => [Unsupported, Pending, Pending, Unsupported, Unsupported],
             MediaKind::Text => [Unsupported, Unsupported, Pending, Unsupported, Unsupported],
+            // Tags (metadata) and the embedded cover (thumbnails) come from one read.
+            MediaKind::Audio => [Pending, Pending, Unsupported, Unsupported, Unsupported],
         }
     }
 }

@@ -66,7 +66,10 @@ struct ShareHit {
 
 /// The live node `id` with the caller's access, or `None` without any.
 pub async fn node(pool: &PgPool, user_id: Uuid, id: Uuid) -> Result<Option<NodeAccess>, DbError> {
-    let sql = format!("SELECT {NODE_COLUMNS} FROM nodes WHERE id = $1 AND deleted_at IS NULL");
+    // Nodes of a section (Music) are reached only through [`music_file`].
+    let sql = format!(
+        "SELECT {NODE_COLUMNS} FROM nodes WHERE id = $1 AND deleted_at IS NULL AND section IS NULL"
+    );
     let Some(node) = sqlx::query_as::<_, NodeRecord>(&sql)
         .bind(id)
         .fetch_optional(pool)
@@ -182,5 +185,92 @@ pub async fn album(pool: &PgPool, user_id: Uuid, id: Uuid) -> Result<Option<Albu
             owner_id: row.owner_id,
             access,
         })
+    }))
+}
+
+/// A live file of a Music root as `user_id` may see it: the owner's, or
+/// read-only while it is in a music album or a playlist shared with them.
+/// Folder routes never reach these nodes ([`node`] leaves them out).
+pub async fn music_file(
+    pool: &PgPool,
+    user_id: Uuid,
+    id: Uuid,
+) -> Result<Option<NodeAccess>, DbError> {
+    let sql = format!(
+        "SELECT {NODE_COLUMNS} FROM nodes \
+          WHERE id = $1 AND deleted_at IS NULL AND section = 'music' AND kind = 'file'"
+    );
+    let Some(node) = sqlx::query_as::<_, NodeRecord>(&sql)
+        .bind(id)
+        .fetch_optional(pool)
+        .await?
+    else {
+        return Ok(None);
+    };
+    let access = if node.owner_id == user_id {
+        Access::Owner
+    } else if crate::music::shared_track(pool, user_id, id).await? {
+        Access::Read
+    } else {
+        return Ok(None);
+    };
+    Ok(Some(NodeAccess {
+        node,
+        access,
+        share_root: None,
+    }))
+}
+
+/// Who owns a music album or a playlist, and what the caller may do with it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MusicAccess {
+    pub owner_id: Uuid,
+    pub access: Access,
+}
+
+/// The caller's access to music album `id`, or `None` without any.
+pub async fn music_album(
+    pool: &PgPool,
+    user_id: Uuid,
+    id: Uuid,
+) -> Result<Option<MusicAccess>, DbError> {
+    music_subject(pool, user_id, id, "music_albums", "music_album_id").await
+}
+
+/// The caller's access to playlist `id`, or `None` without any.
+pub async fn playlist(
+    pool: &PgPool,
+    user_id: Uuid,
+    id: Uuid,
+) -> Result<Option<MusicAccess>, DbError> {
+    music_subject(pool, user_id, id, "playlists", "playlist_id").await
+}
+
+async fn music_subject(
+    pool: &PgPool,
+    user_id: Uuid,
+    id: Uuid,
+    table: &'static str,
+    share_column: &'static str,
+) -> Result<Option<MusicAccess>, DbError> {
+    let sql = format!(
+        "SELECT t.owner_id, EXISTS (SELECT 1 FROM shares s \
+                                     WHERE s.{share_column} = t.id AND s.recipient_id = $2) \
+           FROM {table} t WHERE t.id = $1"
+    );
+    let row: Option<(Uuid, bool)> = sqlx::query_as(&sql)
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row.and_then(|(owner_id, shared)| {
+        let access = if owner_id == user_id {
+            Access::Owner
+        } else if shared {
+            Access::Read
+        } else {
+            return None;
+        };
+        Some(MusicAccess { owner_id, access })
     }))
 }
