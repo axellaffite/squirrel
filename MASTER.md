@@ -264,6 +264,41 @@ press. Disabled: 45 % opacity, no shadow or glow, `cursor: not-allowed`. Hover o
 - **Icons**: inline SVG (Lucide shapes), 1.75 px stroke, `currentColor`, 20 px. Decorative icons are
   `aria-hidden`. No emoji as icons.
 
+### Music (validated 2026-11-30)
+
+- **Album tile**: a square cover (`--music-cover-ratio` 1 / 1, `--radius-tile`) over the title
+  (500, one line, ellipsis) and the artist (`--ink-muted`, one line); grid columns at least
+  `--music-tile-min` (152 px; 136 px on phones). No cover: a `--tint` square with a 32 px `music`
+  icon in `--ink-muted`. Hover: the cover's `--shadow-hover`; the whole tile is the link.
+- **Playlist mosaic**: up to four covers in a 2 × 2 grid inside the album-tile square (one cover
+  fills it; none shows `list-music` on `--tint`).
+- **Track rows**: the Table, with number (tabular, `--ink-muted`), title (500) with the artist under
+  it on phones, album (from 768 px), duration (tabular, right) and the quiet `more` button. The
+  playing row: title and number in `--accent`, the number replaced by a static 3-bar `--accent`
+  glyph (no looping animation). A double click or Enter plays the row; a tap plays it on phones.
+- **Player bar**: one white bar fixed to the bottom of the panel (above the floating phone rail),
+  `--player-h` 72 px (64 px on phones), 1 px top `--hair`, `--shadow-pop`, `--radius-panel` on
+  phones (12 px from the edges, like the rail) and square corners docked under the panel from
+  1024 px. Left: a 48 px cover (`--radius-control`), title 500 and artist `--ink-muted`. Centre
+  (from 768 px): previous, play/pause (a 44 px `--accent` circle with an `--on-accent` icon: the
+  screen's main action), next; shuffle and repeat as quiet icon buttons whose active state is an
+  `--accent` icon. Under them the **seek bar**: a 4 px `--track` pill with an `--accent` fill and a
+  12 px white knob with `--shadow-knob` shown on hover and focus, tabular times either side;
+  arrow keys seek 5 s. Right (from 1024 px): queue button and a volume seek bar 96 px wide. On
+  phones the bar shows cover, title, artist and play/pause; a tap opens **Now playing**.
+- **Now playing** (phones; the queue from 768 px): a sheet (`--sheet-max`) with the cover at full
+  width (`--radius-card`), title `--text-xl` 600, artist, the seek bar, the transport row
+  (previous / 56 px play / next with shuffle and repeat at the ends) and the queue as track rows;
+  "Clear queue" quiet button.
+- **Music home**: page title "Music" with Upload (primary) and a search field; rows of album tiles
+  that scroll sideways (Recently played, Recently added, Favourites, Shared with you), then
+  Playlists. Tabs (Albums, Artists, Tracks, Playlists) lead to the full lists. Empty library: the
+  empty state "Your music" / "Upload MP3, FLAC or other audio files. Albums and artists come from
+  their tags." with an Upload button.
+- **Phone app**: the Music tab replaces Backup in the bottom bar (Photos, Files, add, Shared,
+  Music); Backup opens from the account menu, and Photos shows a one-line backup status under its
+  title. The mini player sits 8 dp above the bottom bar and has the phone player bar's content.
+
 ### Photos (validated 2026-11-14)
 
 - **Photo tile**: the image fills the tile (`object-fit: cover`), `--radius-tile` (6 px), no shadow;
@@ -353,7 +388,7 @@ platforms. It adds no value: every token comes from `tokens.css` through the gen
   "Allow all photos" and quiet "Change selection", shown whenever photo access is partial.
 - **Bottom bar**: a full pill (`--rail-bar-h` 64 dp, `--rail-bar-pad` 6 dp, `--card`, 1 dp `--hair`,
   `--shadow-hover`) floating 12 dp above the bottom inset. Five equal columns: Photos, Files, the
-  Orchid add button, Shared, Backup. Tabs are icon-only (22 dp, content description = the tab name).
+  Orchid add button, Shared, Music (Backup moved to the account menu, 2026-11-30). Tabs are icon-only (22 dp, content description = the tab name).
   Every tab state is a top notch (20 × 3 dp, rounded bottom corners) hanging just inside the top
   hairline: none at rest (`--ink-muted` icon); hover `--edge` notch, `--ink` icon; pressed `--accent`
   notch and icon, icon sinks 1 dp; selected `--accent` notch and `--accent-ink` icon; keyboard focus a

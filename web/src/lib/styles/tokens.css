@@ -157,6 +157,17 @@
 	--info-w: 22.5rem;
 	--locator-dot: 0.375rem;
 
+	/* Music (validated 2026-11-30) */
+	--music-tile-min: 8.5rem;
+	--music-cover-ratio: 1 / 1;
+	--player-h: 4rem;
+	--player-cover: 3rem;
+	--play-button: 2.75rem;
+	--play-button-lg: 3.5rem;
+	--seek-h: 0.25rem;
+	--seek-knob: 0.75rem;
+	--volume-w: 6rem;
+
 	/* Explore and people (validated 2026-11-18) */
 	--chip-h: var(--control-sm);
 	--chip-clear: var(--icon-sm);
@@ -295,6 +306,8 @@
 		--panel-pad: var(--space-5);
 		--card-pad: var(--space-4);
 		--photo-row: 10.5rem;
+		--music-tile-min: 9.5rem;
+		--player-h: 4.5rem;
 	}
 }
 

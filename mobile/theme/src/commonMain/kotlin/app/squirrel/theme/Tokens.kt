@@ -154,6 +154,15 @@ object Tokens {
     val scrubTick = 2.dp
     val infoW = 360.dp
     val locatorDot = 6.dp
+    val musicTileMin = 136.dp
+    const val musicCoverRatio = 1f
+    val playerH = 64.dp
+    val playerCover = 48.dp
+    val playButton = 44.dp
+    val playButtonLg = 56.dp
+    val seekH = 4.dp
+    val seekKnob = 12.dp
+    val volumeW = 96.dp
     val chipH = 36.dp
     val chipClear = 20.dp
     val faceSm = 40.dp
