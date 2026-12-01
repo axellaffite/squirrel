@@ -3163,7 +3163,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3196,7 +3196,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-api"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3241,7 +3241,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-auth"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -3253,7 +3253,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -3263,7 +3263,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-db"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "half",
  "pgvector",
@@ -3279,7 +3279,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-jobs"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "rand 0.8.8",
@@ -3296,7 +3296,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-media"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "blurhash",
  "fast_image_resize",
@@ -3318,7 +3318,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-ml"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "fast_image_resize",
@@ -3338,7 +3338,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-sandbox"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rustix",
  "serde_json",
@@ -3351,7 +3351,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-storage"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "infer",
  "mime_guess",
@@ -3365,7 +3365,7 @@ dependencies = [
 
 [[package]]
 name = "squirrel-worker"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "image",
