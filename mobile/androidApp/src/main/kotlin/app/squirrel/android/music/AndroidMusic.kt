@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
 
 /**
  * Android's [MusicPlatform]: a media3 [MediaController] on [SquirrelMusicService], so the app,
@@ -117,7 +118,11 @@ class AndroidMusic(
 
     private fun items(tracks: List<MusicTrack>): List<MediaItem> = tracks.map { MusicItems.playable(it) }
 
-    override fun play(queue: List<MusicTrack>, start: Int, shuffle: Boolean) = command { c ->
+    override fun play(queue: List<MusicTrack>, start: Int, shuffle: Boolean, playlistId: String?) = command { c ->
+        if (playlistId != null) {
+            val now = Clock.System.now().toEpochMilliseconds()
+            main.launch(Dispatchers.IO) { store().notePlaylistPlayed(playlistId, now) }
+        }
         c.shuffleModeEnabled = shuffle
         c.setMediaItems(items(queue), start, 0)
         c.prepare()

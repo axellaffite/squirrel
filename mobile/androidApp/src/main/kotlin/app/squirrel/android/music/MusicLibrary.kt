@@ -14,7 +14,9 @@ import app.squirrel.shared.music.isOffline
 import app.squirrel.shared.music.matchDownloaded
 import app.squirrel.shared.music.toMusicTrack
 import app.squirrel.shared.music.tracksForQuery
+import app.squirrel.ui.music.tracksSummary
 import kotlinx.coroutines.CancellationException
+import kotlin.random.Random
 
 /** The browse tree's ids. Tracks are "track/<context>/<index>/<trackId>", so a tap plays its list. */
 object BrowseIds {
@@ -33,6 +35,9 @@ object BrowseIds {
     const val PLAYLIST = "playlist/"
     const val PIN = "pin/"
     const val TRACK = "track/"
+    /** "playall/<context>", "shuffle/<context>": a playlist's Play and Shuffle rows. */
+    const val PLAY_ALL = "playall/"
+    const val SHUFFLE = "shuffle/"
 
     fun track(context: String, index: Int, id: String) = "$TRACK$context/$index/$id"
 }
@@ -65,16 +70,12 @@ class MusicLibrary(
 
     suspend fun children(parentId: String): List<MediaItem> = when (parentId) {
         BrowseIds.ROOT -> listOf(
-            MusicItems.folder(BrowseIds.HOME, "Home"),
+            MusicItems.folder(BrowseIds.HOME, "Home", children = Style.Grid),
             MusicItems.folder(BrowseIds.PLAYLISTS, "Playlists", children = Style.Grid),
             MusicItems.folder(BrowseIds.LIBRARY, "Library"),
             MusicItems.folder(BrowseIds.DOWNLOADED, "Downloaded", children = Style.Grid),
         )
-        BrowseIds.HOME -> listOf(
-            MusicItems.folder(BrowseIds.PLAYED, "Recently played", children = Style.Grid),
-            MusicItems.folder(BrowseIds.ADDED, "Recently added", children = Style.Grid),
-            MusicItems.folder(BrowseIds.FAVOURITES, "Favourites", children = Style.Grid),
-        )
+        BrowseIds.HOME -> online(parentId, ::home)
         BrowseIds.LIBRARY -> listOf(
             MusicItems.folder(BrowseIds.ARTISTS, "Artists", children = Style.Grid),
             MusicItems.folder(BrowseIds.ALBUMS, "Albums", children = Style.Grid),
@@ -96,8 +97,81 @@ class MusicLibrary(
         parentId == BrowseIds.ALBUMS -> r.albums().items.map(::album)
         parentId.startsWith(BrowseIds.ARTIST) -> r.artist(parentId.removePrefix(BrowseIds.ARTIST)).albums.map(::album)
         parentId.startsWith(BrowseIds.ALBUM) || parentId.startsWith(BrowseIds.PLAYLIST) || parentId.startsWith(BrowseIds.PIN) ->
-            tracks(contextOf(parentId), contextTracks(contextOf(parentId)))
+            page(contextOf(parentId))
         else -> emptyList()
+    }
+
+    /**
+     * The car's Home, in titled sections: the last playlists played on this phone, the albums
+     * added last, then the favourites.
+     */
+    private suspend fun home(r: MusicRepository): List<MediaItem> {
+        val overview = r.overview()
+        val recent = store.recentPlaylistIds(MusicStore.RECENT_PLAYLISTS_KEPT)
+        val played = if (recent.isEmpty()) {
+            emptyList()
+        } else {
+            val known = (r.playlists() + overview.shared.mapNotNull { it.playlist }).associateBy { it.id }
+            recent.mapNotNull(known::get).take(HOME_ROW).map { playlist(it, group = "Recently played") }
+        }
+        val added = overview.recentlyAdded.take(HOME_ROW).map { album(it, group = "Recently added") }
+        // Its cover is the first favourite's; with none, no empty tile.
+        val favouriteCover = overview.favouriteAlbums.firstOrNull()?.coverId ?: overview.favouriteTracks.firstOrNull { it.hasCover }?.id
+        val favourites = if (overview.favouriteAlbums.isEmpty() && overview.favouriteTracks.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(MusicItems.folder(BrowseIds.FAVOURITES, "Favourites", coverTrackId = favouriteCover, children = Style.Grid, group = "Favourites"))
+        }
+        return played + added + favourites
+    }
+
+    /** A playlist starts playing (a track, the folder, Play or Shuffle): it goes first on Home. */
+    fun notePlayed(items: List<MediaItem>, at: Long) {
+        val id = items.singleOrNull()?.mediaId ?: return
+        val context = actionContext(id) ?: TrackRef.parse(id)?.context ?: contextOf(id)
+        playlistOf(context)?.let { store.notePlaylistPlayed(it, at) }
+    }
+
+    /** The playlist a context plays ("playlist:<id>", or one kept on the phone), or null. */
+    private fun playlistOf(context: String): String? {
+        val parts = context.split(':')
+        return when {
+            parts.size == 2 && parts[0] == "playlist" -> parts[1]
+            parts.size == 3 && parts[0] == "pin" && parts[1] == PinKind.Playlist.value -> parts[2]
+            else -> null
+        }
+    }
+
+    /** A folder's page: its tracks, after Play and Shuffle rows for a playlist. */
+    private suspend fun page(context: String): List<MediaItem> {
+        val tracks = contextTracks(context)
+        val actions = if (playlistOf(context) != null && tracks.isNotEmpty()) {
+            listOf(
+                MusicItems.action(BrowseIds.PLAY_ALL + context, "Play", tracksSummary(tracks.size.toLong(), tracks.sumOf { it.durationMs }), "play"),
+                MusicItems.action(BrowseIds.SHUFFLE + context, "Shuffle", "From a random track", "shuffle"),
+            )
+        } else {
+            emptyList()
+        }
+        return actions + tracks(context, tracks)
+    }
+
+    /** What Play or Shuffle starts: the whole list, from the top or shuffled from any track. */
+    data class Start(val items: List<MediaItem>, val index: Int, val shuffle: Boolean)
+
+    /** Play or Shuffle tapped ([mediaId]); null for anything else or an empty list. */
+    suspend fun start(mediaId: String): Start? {
+        val context = actionContext(mediaId) ?: return null
+        val items = contextTracks(context).mapNotNull(::playable)
+        if (items.isEmpty()) return null
+        val shuffle = mediaId.startsWith(BrowseIds.SHUFFLE)
+        return Start(items, if (shuffle) Random.nextInt(items.size) else 0, shuffle)
+    }
+
+    private fun actionContext(mediaId: String): String? = when {
+        mediaId.startsWith(BrowseIds.PLAY_ALL) -> mediaId.removePrefix(BrowseIds.PLAY_ALL)
+        mediaId.startsWith(BrowseIds.SHUFFLE) -> mediaId.removePrefix(BrowseIds.SHUFFLE)
+        else -> null
     }
 
     /** "album/<id>" → "album:<id>": a folder's tracks are played in its context. */
@@ -150,6 +224,7 @@ class MusicLibrary(
         val query = item.requestMetadata.searchQuery
         when {
             query != null -> voice(query)
+            actionContext(item.mediaId) != null -> contextTracks(actionContext(item.mediaId).orEmpty())
             item.mediaId.startsWith(BrowseIds.ALBUM) || item.mediaId.startsWith(BrowseIds.PLAYLIST) || item.mediaId.startsWith(BrowseIds.PIN) ->
                 contextTracks(contextOf(item.mediaId))
             else -> listOfNotNull(MusicItems.track(item) ?: store.downloadedTrack(MusicItems.trackIdOf(item.mediaId)))
@@ -178,11 +253,12 @@ class MusicLibrary(
     private fun tracks(context: String, tracks: List<MusicTrack>) =
         tracks.mapIndexed { i, t -> MusicItems.playable(t, BrowseIds.track(context, i, t.id)) }
 
-    private fun album(a: MusicAlbumDto) =
-        MusicItems.folder(BrowseIds.ALBUM + a.id, a.title, a.artist, a.coverId, MediaMetadata.MEDIA_TYPE_ALBUM)
+    private fun album(a: MusicAlbumDto, group: String? = null) =
+        MusicItems.folder(BrowseIds.ALBUM + a.id, a.title, a.artist, a.coverId, MediaMetadata.MEDIA_TYPE_ALBUM, group = group)
 
-    private fun playlist(p: PlaylistDto) = MusicItems.folder(
+    private fun playlist(p: PlaylistDto, group: String? = null) = MusicItems.folder(
         BrowseIds.PLAYLIST + p.id, p.name, p.sharedBy?.let { "From ${it.displayName}" }, p.coverIds.firstOrNull(), MediaMetadata.MEDIA_TYPE_PLAYLIST,
+        group = group,
     )
 
     private suspend fun fromServerOrPin(key: PinKey, read: suspend (MusicRepository) -> List<MusicTrack>): List<MusicTrack> {
@@ -200,11 +276,15 @@ class MusicLibrary(
         } catch (e: Exception) {
             when {
                 !e.isOffline() -> emptyList()
-                parentId.startsWith(BrowseIds.ALBUM) || parentId.startsWith(BrowseIds.PLAYLIST) ->
-                    tracks(contextOf(parentId), contextTracks(contextOf(parentId)))
+                parentId.startsWith(BrowseIds.ALBUM) || parentId.startsWith(BrowseIds.PLAYLIST) -> page(contextOf(parentId))
                 else -> downloaded()
             }
         }
+    }
+
+    private companion object {
+        /** Items per Home section: one row on a car screen. */
+        const val HOME_ROW = 5
     }
 
     private suspend fun <T> attempt(block: suspend () -> T): T? = try {

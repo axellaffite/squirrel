@@ -136,3 +136,24 @@ DELETE FROM music_download;
 
 clearPlays:
 DELETE FROM music_play_pending;
+
+-- Playlists played on this phone (the app or the car), most recent first: the car's Home.
+CREATE TABLE music_recent_playlist (
+    id TEXT NOT NULL PRIMARY KEY,
+    played_at INTEGER NOT NULL           -- epoch ms
+);
+
+notePlaylist:
+INSERT OR REPLACE INTO music_recent_playlist (id, played_at) VALUES (?, ?);
+
+-- Only the latest are kept.
+trimRecentPlaylists:
+DELETE FROM music_recent_playlist WHERE id NOT IN (
+    SELECT id FROM music_recent_playlist ORDER BY played_at DESC LIMIT ?
+);
+
+recentPlaylists:
+SELECT id FROM music_recent_playlist ORDER BY played_at DESC LIMIT ?;
+
+clearRecentPlaylists:
+DELETE FROM music_recent_playlist;

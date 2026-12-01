@@ -120,7 +120,8 @@ class CollectionViewModel(private val deps: MusicDeps, val key: PinKey, title: S
     fun play(index: Int = 0, shuffle: Boolean = false) {
         val tracks = tracks()
         if (tracks.isEmpty()) return
-        deps.player?.play(tracks, index.coerceIn(0, tracks.lastIndex), shuffle)
+        val playlistId = key.id.takeIf { key.kind == PinKind.Playlist }
+        deps.player?.play(tracks, index.coerceIn(0, tracks.lastIndex), shuffle, playlistId)
     }
 
     /** Likes or unlikes the album. The refusal, or null. */

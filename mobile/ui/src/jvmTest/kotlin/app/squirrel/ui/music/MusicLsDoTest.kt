@@ -84,6 +84,7 @@ class MusicLsDoTest {
 
         assertTrue(registry.perform("music_album", intent("""{"type":"play","index":1,"shuffle":true}""")).ok)
         assertEquals("play t1,t2 from 1 shuffled", player.calls.last())
+        assertTrue(player.playedPlaylists.isEmpty(), "an album is no playlist for the car's Home")
 
         val liked = registry.perform("music_album", intent("""{"type":"like","on":true}"""))
         assertTrue(liked.ok, liked.message)
@@ -113,6 +114,9 @@ class MusicLsDoTest {
         val removed = registry.perform("music_playlist", intent("""{"type":"remove","itemId":"i1"}"""))
         assertTrue(removed.ok, removed.message)
         assertEquals(listOf("t2"), removed.screens.screen("music_playlist").state().rows("tracks").map { it.string("id") })
+        // Played from its page: remembered for the car's Home.
+        assertTrue(registry.perform("music_playlist", intent("""{"type":"play","index":0}""")).ok)
+        assertEquals(listOf("pl1"), player.playedPlaylists)
 
         val shared = CollectionViewModel(deps, app.squirrel.shared.music.PinKey(app.squirrel.shared.music.PinKind.Playlist, "pl2"), "")
         val other = registry("music_playlist", CollectionLsDo(shared))

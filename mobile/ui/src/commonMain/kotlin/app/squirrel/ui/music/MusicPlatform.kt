@@ -35,8 +35,11 @@ interface MusicPlatform {
     /** Where pinned albums and playlists are downloaded. */
     val downloads: DownloadExecutor
 
-    /** Replaces the queue with [queue] and plays from [start] (shuffled when [shuffle]). */
-    fun play(queue: List<MusicTrack>, start: Int = 0, shuffle: Boolean = false)
+    /**
+     * Replaces the queue with [queue] and plays from [start] (shuffled when [shuffle]).
+     * [playlistId]: the playlist it comes from, remembered for the car's Home.
+     */
+    fun play(queue: List<MusicTrack>, start: Int = 0, shuffle: Boolean = false, playlistId: String? = null)
 
     /** Right after the current track. */
     fun playNext(tracks: List<MusicTrack>)

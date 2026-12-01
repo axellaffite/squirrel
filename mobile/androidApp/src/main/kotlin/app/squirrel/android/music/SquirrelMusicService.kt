@@ -2,6 +2,8 @@ package app.squirrel.android.music
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -13,11 +15,14 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import app.squirrel.android.MainActivity
 import app.squirrel.android.SquirrelApp
 import app.squirrel.shared.music.PlayCounter
 import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
 /**
@@ -57,10 +63,15 @@ class SquirrelMusicService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 counter.start(mediaItem?.mediaId, mediaItem?.mediaMetadata?.durationMs ?: 0)
             }
+
+            // The Shuffle and Repeat buttons show the mode the player is in.
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = showButtons()
+            override fun onRepeatModeChanged(repeatMode: Int) = showButtons()
         })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaLibrarySession.Builder(this, player, LibraryCallback(music.library(), scope, packageName))
             .setSessionActivity(open)
+            .setMediaButtonPreferences(PlayerButtons.of(player))
             .build()
         countPlays()
     }
@@ -78,6 +89,10 @@ class SquirrelMusicService : MediaLibraryService() {
                 MusicPlaysWorker.enqueue(this@SquirrelMusicService)
             }
         }
+    }
+
+    private fun showButtons() {
+        session?.setMediaButtonPreferences(PlayerButtons.of(player))
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
@@ -102,6 +117,8 @@ class SquirrelMusicService : MediaLibraryService() {
     }
 }
 
+private const val TAG = "SquirrelMusic"
+
 /** The session's answers: who may connect, the browse tree, search, and what to play. */
 @OptIn(UnstableApi::class)
 internal class LibraryCallback(
@@ -112,9 +129,33 @@ internal class LibraryCallback(
     private val searches = mutableMapOf<String, List<MediaItem>>()
 
     override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-        if (!ControllerAccess.mayConnect(controller, ownPackage)) return MediaSession.ConnectionResult.reject()
+        if (!ControllerAccess.mayConnect(controller, ownPackage)) {
+            Log.w(TAG, "Refused ${controller.packageName} (trusted ${controller.isTrusted}, verified ${controller.isPackageNameVerified})")
+            return MediaSession.ConnectionResult.reject()
+        }
         ControllerAccess.connected(controller.packageName)
-        return super.onConnect(session, controller)
+        // Every player and library command, plus the Shuffle and Repeat buttons. The player
+        // commands are left to the builder's default (all of them): copying them from another
+        // result left the controllers unable to play.
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            .setAvailableSessionCommands(
+                MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                    .add(PlayerButtons.SHUFFLE)
+                    .add(PlayerButtons.REPEAT)
+                    .build(),
+            )
+            .build()
+    }
+
+    /** The player's Shuffle and Repeat buttons (see [PlayerButtons]). */
+    override fun onCustomCommand(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        customCommand: SessionCommand,
+        args: Bundle,
+    ): ListenableFuture<SessionResult> {
+        val done = PlayerButtons.apply(customCommand, session.player)
+        return Futures.immediateFuture(SessionResult(if (done) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED))
     }
 
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
@@ -183,6 +224,14 @@ internal class LibraryCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
+        val now = Clock.System.now().toEpochMilliseconds()
+        withContext(Dispatchers.IO) { library.notePlayed(mediaItems, now) }
+        // Play or Shuffle on a playlist: all of it, in order or shuffled.
+        val started = mediaItems.singleOrNull()?.let { library.start(it.mediaId) }
+        if (started != null) {
+            mediaSession.player.shuffleModeEnabled = started.shuffle
+            return@future MediaSession.MediaItemsWithStartPosition(started.items, started.index, 0)
+        }
         // One track tapped in the car: its album or playlist plays, from it.
         val expanded = mediaItems.singleOrNull()?.let { library.expand(it.mediaId) }
         if (expanded != null) {

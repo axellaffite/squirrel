@@ -108,7 +108,11 @@ class FakeMusicPlatform : MusicPlatform {
         }
     }
 
-    override fun play(queue: List<MusicTrack>, start: Int, shuffle: Boolean) {
+    /** The playlists [play] was told the queue came from. */
+    val playedPlaylists = mutableListOf<String>()
+
+    override fun play(queue: List<MusicTrack>, start: Int, shuffle: Boolean, playlistId: String?) {
+        playlistId?.let { playedPlaylists += it }
         calls += "play ${queue.joinToString(",") { it.id }} from $start${if (shuffle) " shuffled" else ""}"
         playback.value = Playback(queue, start, playing = true, shuffle = shuffle)
     }

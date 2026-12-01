@@ -31,7 +31,32 @@ object MusicItems {
     private const val MINE = "squirrel.mine"
     private const val FAVOURITE = "squirrel.favourite"
 
-    fun artworkUri(trackId: String): Uri = Uri.Builder().scheme("content").authority(ARTWORK_AUTHORITY).appendPath(trackId).build()
+    /**
+     * The cover of [trackId] for the car. `?look=` names how covers are drawn ([CarArt]): the
+     * car caches covers by address, so a new look gets a new address.
+     */
+    fun artworkUri(trackId: String): Uri =
+        Uri.Builder().scheme("content").authority(ARTWORK_AUTHORITY).appendPath(trackId).appendQueryParameter("look", COVER_LOOK).build()
+
+    private const val COVER_LOOK = "square"
+
+    /** One of [CarIcons], served by [ArtworkProvider]. */
+    fun iconUri(name: String): Uri =
+        Uri.Builder().scheme("content").authority(ARTWORK_AUTHORITY).appendPath(ArtworkProvider.ICON_PATH).appendPath(name).build()
+
+    /** A row that plays something when tapped (a playlist's Play and Shuffle), with an [icon]. */
+    fun action(id: String, title: String, subtitle: String, icon: String): MediaItem = MediaItem.Builder()
+        .setMediaId(id)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .setSubtitle(subtitle)
+                .setArtworkUri(iconUri(icon))
+                .setIsBrowsable(false)
+                .setIsPlayable(true)
+                .build(),
+        )
+        .build()
 
     /**
      * A playable item for [track]; [mediaId] is the browse id (with its context) or the track id.
@@ -114,11 +139,14 @@ object MusicItems {
         type: Int = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
         children: Style = Style.List,
         playable: Boolean = false,
+        /** The section it shows under in its parent (items with the same title group together). */
+        group: String? = null,
     ): MediaItem {
         val value = if (children == Style.Grid) MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM else MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
         val extras = Bundle().apply {
             putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, value)
             putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE, MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM)
+            group?.let { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, it) }
         }
         return MediaItem.Builder()
             .setMediaId(id)

@@ -139,6 +139,15 @@ class MusicStore(private val database: SquirrelDatabase, private val io: Corouti
 
     fun pendingPlays(): Long = q.countPlays().executeAsOne()
 
+    /** [id] was played now ([atMs]): first of [recentPlaylistIds]. Only the latest few are kept. */
+    fun notePlaylistPlayed(id: String, atMs: Long) = database.transaction {
+        q.notePlaylist(id, atMs)
+        q.trimRecentPlaylists(RECENT_PLAYLISTS_KEPT.toLong())
+    }
+
+    /** The playlists played on this phone, most recent first (some may be gone from the server). */
+    fun recentPlaylistIds(limit: Int): List<String> = q.recentPlaylists(limit.toLong()).executeAsList()
+
     private fun describe(row: Music_pin, downloads: Map<String, Music_download>): Pin {
         val ids = q.trackIdsOfPin(row.kind, row.id).executeAsList()
         val rows = ids.mapNotNull { downloads[it] }
@@ -155,7 +164,10 @@ class MusicStore(private val database: SquirrelDatabase, private val io: Corouti
         )
     }
 
-    private companion object {
-        const val MOSAIC = 4
+    companion object {
+        private const val MOSAIC = 4
+
+        /** Recently played playlists remembered (more than shown: some may be deleted). */
+        const val RECENT_PLAYLISTS_KEPT = 20
     }
 }

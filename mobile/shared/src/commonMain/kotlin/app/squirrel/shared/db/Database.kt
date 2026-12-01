@@ -42,6 +42,7 @@ fun SquirrelDatabase.forgetDevice() = transaction {
     musicQueries.clearPins()
     musicQueries.clearDownloads()
     musicQueries.clearPlays()
+    musicQueries.clearRecentPlaylists()
     settingQueries.removeDeviceState()
 }
 
