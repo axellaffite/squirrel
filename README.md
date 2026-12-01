@@ -69,7 +69,10 @@ Squirrel runs on a Linux mini PC or any always-on machine with Docker: one image
 server and the background worker next to Postgres.
 
 1. Follow [`deploy/README.md`](deploy/README.md): prepare the server, create the settings
-   file, and run `deploy/ship.sh <ssh-host>` from your computer to build and start everything.
+   file, then take `docker-compose.yml` from the
+   [latest release](https://github.com/axellaffite/squirrel/releases/latest) and run
+   `docker compose up -d`. Docker pulls the image (`ghcr.io/axellaffite/squirrel`) for your
+   machine. To run your own build instead, `deploy/ship.sh <ssh-host>` builds and starts it.
 2. Open the address Tailscale gives the server, enter the setup code from the settings file,
    and create the administrator account.
 3. Invite everyone else from Settings › Invitations, and install the phone app

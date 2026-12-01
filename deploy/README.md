@@ -47,11 +47,16 @@ On the server (Debian or Ubuntu with SSH access):
    `chmod 600 ~/squirrel/.env`, and fill in `POSTGRES_PASSWORD` (`openssl rand -hex 24`) and
    `SQUIRREL_SETUP_TOKEN` (`openssl rand -hex 16`).
 
-From the development machine (Docker with buildx):
-
-5. `deploy/ship.sh <ssh-host>`: builds the image for linux/amd64 (about 20–40 minutes on an
-   Apple Silicon Mac, under emulation), copies it over SSH, installs the compose file and
-   starts everything. Later releases use the same command.
+5. Start Squirrel, in one of two ways:
+   - **From a release (simplest).** Put `docker-compose.yml` from the
+     [latest release](https://github.com/axellaffite/squirrel/releases/latest) next to `.env` in
+     `~/squirrel`, set `SQUIRREL_TAG` to that version (e.g. `0.3.0`), then `cd ~/squirrel &&
+     docker compose up -d`. Docker pulls `ghcr.io/axellaffite/squirrel` for the server's
+     architecture (Intel/AMD or ARM).
+   - **From your own checkout**, on the development machine (Docker with buildx):
+     `deploy/ship.sh <ssh-host>` builds the image for linux/amd64 (about 20–40 minutes on an
+     Apple Silicon Mac, under emulation), copies it over SSH, installs the compose file and
+     starts everything.
 
 Back on the server:
 
@@ -106,8 +111,11 @@ Good to know:
     docker compose exec server squirrel admin set-quota alice 10737418240
     docker compose exec server squirrel admin jobs
 
-- **Update:** `deploy/ship.sh <ssh-host>` again. **Rollback:** set `SQUIRREL_TAG` in `.env` to
-  an earlier tag (`docker images squirrel`), then `docker compose up -d`.
+- **Update:** from a release, set `SQUIRREL_TAG` to the new version (and take that release's
+  `docker-compose.yml`), then `docker compose pull && docker compose up -d`. From a checkout,
+  `deploy/ship.sh <ssh-host>` again. The database is migrated when the new version starts.
+- **Rollback:** set `SQUIRREL_TAG` in `.env` to an earlier version or tag (`docker images` lists
+  those on the server), then `docker compose up -d`.
 - **Restart policy:** every service restarts unless stopped; Docker starts them at boot.
 - **Backups:** the database and `/srv/squirrel/data` must be backed up together (see the
   `docs/configuration.md`, "Data directory"). Automated backups are GitHub issue #13.

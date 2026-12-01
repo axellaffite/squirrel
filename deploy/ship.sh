@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the image for the server's architecture, copies it over SSH (no registry), updates
-# the compose file and restarts on the new tag. The previous tags stay on the server, so a
+# Builds the image from this checkout for the server's architecture, copies it over SSH (no
+# registry), updates the compose file and restarts on the new tag (SQUIRREL_IMAGE=squirrel: the
+# local image, not the published one). The previous tags stay on the server, so a
 # rollback is `SQUIRREL_TAG=<old>` in ~/squirrel/.env and `docker compose up -d`.
 #
 #   deploy/ship.sh <ssh-host> [platform]      # platform defaults to linux/amd64 (the NUC)
@@ -50,6 +51,7 @@ scp -q deploy/docker-compose.yml "${host}:squirrel/docker-compose.yml"
 ssh "${host}" "cd ~/squirrel \
 	&& docker tag squirrel:${tag} squirrel:latest \
 	&& sed -i 's/^SQUIRREL_TAG=.*/SQUIRREL_TAG=${tag}/' .env \
+	&& { grep -q '^SQUIRREL_IMAGE=' .env && sed -i 's/^SQUIRREL_IMAGE=.*/SQUIRREL_IMAGE=squirrel/' .env || echo SQUIRREL_IMAGE=squirrel >> .env; } \
 	&& docker compose up -d --remove-orphans \
 	&& docker compose ps"
 echo "ship: ${host} runs squirrel:${tag}"

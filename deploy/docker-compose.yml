@@ -8,7 +8,8 @@
 name: squirrel
 
 x-squirrel: &squirrel
-  image: squirrel:${SQUIRREL_TAG:-latest}
+  # The published image (multi-arch), or the one deploy/ship.sh built (SQUIRREL_IMAGE=squirrel).
+  image: ${SQUIRREL_IMAGE:-ghcr.io/axellaffite/squirrel}:${SQUIRREL_TAG:-latest}
   restart: unless-stopped
   depends_on:
     postgres:
