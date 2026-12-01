@@ -191,7 +191,7 @@ private fun nodeActions(node: NodeDto, can: Abilities, vm: FilesViewModel, show:
 
 /** Files on their way up into this folder, and the ones that failed (until dismissed). */
 @Composable
-private fun UploadRows(items: List<UploadItem>, onDismiss: (Int) -> Unit) {
+internal fun UploadRows(items: List<UploadItem>, onDismiss: (Int) -> Unit) {
     items.forEach { item ->
         val error = item.error
         if (error != null) {

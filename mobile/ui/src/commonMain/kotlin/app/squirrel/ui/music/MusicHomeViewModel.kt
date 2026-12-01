@@ -6,6 +6,8 @@ import app.squirrel.api.models.MusicOverview
 import app.squirrel.shared.music.MusicTrack
 import app.squirrel.shared.music.Pin
 import app.squirrel.shared.music.toMusicTrack
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +25,8 @@ data class MusicHomeState(
     val pins: List<Pin> = emptyList(),
     /** Every downloaded track (shown offline). */
     val downloaded: List<MusicTrack> = emptyList(),
+    /** What adding music told the listener (files that are not audio, no connection). */
+    val notice: String? = null,
 ) {
     val empty: Boolean get() = overview?.counts?.let { it.tracks == 0L && it.pending == 0L } == true && overview.shared.isEmpty()
 }
@@ -45,6 +49,33 @@ class MusicHomeViewModel(private val deps: MusicDeps) : ViewModel() {
     fun refresh() {
         viewModelScope.launch { load() }
     }
+
+    private var watching: Job? = null
+
+    /**
+     * New music is on its way: the home is reloaded every [READ_POLL_MS] while the server still
+     * reads uploaded files, for [READ_POLL_TIMES] rounds at most.
+     */
+    fun refreshUntilRead() {
+        watching?.cancel()
+        watching = viewModelScope.launch {
+            repeat(READ_POLL_TIMES) {
+                load()
+                val pending = _state.value.overview?.counts?.pending ?: 0
+                if (pending == 0L || _state.value.offline) return@launch
+                delay(READ_POLL_MS)
+            }
+        }
+    }
+
+    /** Where music is uploaded (the hidden Music folder); null when the server is not reachable. */
+    suspend fun uploadFolder(): String? {
+        _state.value.overview?.let { return it.uploadFolderId }
+        load()
+        return _state.value.overview?.uploadFolderId
+    }
+
+    fun tell(notice: String?) = _state.update { it.copy(notice = notice) }
 
     suspend fun load() {
         _state.update { it.copy(loading = true) }
@@ -83,3 +114,6 @@ class MusicHomeViewModel(private val deps: MusicDeps) : ViewModel() {
         return Result.success(checkNotNull(id))
     }
 }
+
+private const val READ_POLL_MS = 3_000L
+private const val READ_POLL_TIMES = 20

@@ -2,6 +2,7 @@ package app.squirrel.ui.ios
 
 import app.squirrel.shared.ios.photos.fileAssetReader
 import app.squirrel.ui.files.FilePicker
+import app.squirrel.ui.files.PickKind
 import app.squirrel.ui.files.PickedFile
 import app.squirrel.ui.files.safeFileName
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -12,6 +13,7 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
+import platform.UniformTypeIdentifiers.UTTypeAudio
 import platform.UniformTypeIdentifiers.UTTypeItem
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
@@ -25,9 +27,9 @@ class IosFilePicker(private val host: () -> UIViewController? = ::topViewControl
     /** The delegate of the sheet on screen: UIKit holds it weakly. */
     private var delegate: PickerDelegate? = null
 
-    override suspend fun pick(): List<PickedFile> {
+    override suspend fun pick(kind: PickKind): List<PickedFile> {
         val presenter = settledHost() ?: return emptyList()
-        return present(presenter)
+        return present(presenter, kind)
     }
 
     /**
@@ -43,8 +45,12 @@ class IosFilePicker(private val host: () -> UIViewController? = ::topViewControl
         return host()
     }
 
-    private suspend fun present(presenter: UIViewController): List<PickedFile> = suspendCancellableCoroutine { continuation ->
-        val controller = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeItem), asCopy = true)
+    private suspend fun present(presenter: UIViewController, kind: PickKind): List<PickedFile> = suspendCancellableCoroutine { continuation ->
+        val types = when (kind) {
+            PickKind.Any -> listOf(UTTypeItem)
+            PickKind.Audio -> listOf(UTTypeAudio)
+        }
+        val controller = UIDocumentPickerViewController(forOpeningContentTypes = types, asCopy = true)
         controller.allowsMultipleSelection = true
         val picked = PickerDelegate { urls ->
             delegate = null

@@ -201,8 +201,12 @@ private fun RowScope.AddButton(label: String, actions: List<MenuAction>) {
                 .controlStates(interaction, Shapes.circle, enabled = true)
                 .boxShadow(scheme.shadowHover, Shapes.circle)
                 .background(scheme.accent, Shapes.circle)
-                .clickable(interaction, indication = null, role = Role.Button) { open = !open }
-                .semantics { contentDescription = label },
+                .clickable(interaction, indication = null, role = Role.Button) {
+                    // One thing to add (Music: add music): no menu, the action itself.
+                    val only = actions.singleOrNull()
+                    if (only != null) only.run() else open = !open
+                }
+                .semantics { contentDescription = actions.singleOrNull()?.text ?: label },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

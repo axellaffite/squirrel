@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import app.squirrel.android.media.MediaStoreReader
 import app.squirrel.shared.sync.AssetReader
 import app.squirrel.ui.files.FilePicker
+import app.squirrel.ui.files.PickKind
 import app.squirrel.ui.files.PickedFile
 import app.squirrel.ui.files.safeFileName
 import kotlinx.coroutines.CompletableDeferred
@@ -28,11 +29,16 @@ class AndroidFilePicker(private val activity: ComponentActivity) : FilePicker {
         pending = null
     }
 
-    override suspend fun pick(): List<PickedFile> {
+    override suspend fun pick(kind: PickKind): List<PickedFile> {
         pending?.complete(emptyList())
         val result = CompletableDeferred<List<Uri>>()
         pending = result
-        launcher.launch(arrayOf("*/*"))
+        launcher.launch(
+            when (kind) {
+                PickKind.Any -> arrayOf("*/*")
+                PickKind.Audio -> arrayOf("audio/*")
+            },
+        )
         return result.await().map { uri -> pickedFile(resolver, uri) }
     }
 }

@@ -25,6 +25,7 @@ import app.squirrel.theme.components.TabItem
 import app.squirrel.theme.components.Tabs
 import app.squirrel.ui.AppGraph
 import app.squirrel.ui.OnForeground
+import app.squirrel.ui.files.UploadsViewModel
 import app.squirrel.ui.shell.Navigator
 import app.squirrel.ui.shell.PageHeader
 import io.github.axellaffite.lsdo.compose.RegisterLsDo
@@ -74,7 +75,13 @@ fun MusicTab(graph: AppGraph) {
                 val vm = viewModel(key = "music-home") { MusicHomeViewModel(deps) }
                 OnForeground { vm.refresh() }
                 RegisterLsDo("music_home", remember(vm) { MusicHomeLsDo(vm, playing) })
-                MusicHome(vm, playingId, open)
+                val api = graph.api
+                if (api != null) {
+                    val uploads = viewModel(key = "uploads") { UploadsViewModel(api) }
+                    MusicHome(vm, playingId, open, uploads)
+                } else {
+                    MusicHome(vm, playingId, open, uploads = null)
+                }
             } else {
                 val vm = viewModel(key = "music-library-${library.name}") { LibraryViewModel(deps, library) }
                 RegisterLsDo("music_library", remember(vm) { LibraryLsDo(vm, playing) })

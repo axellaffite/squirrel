@@ -28,6 +28,7 @@ import app.squirrel.ui.shell.Navigator
 import app.squirrel.ui.files.FilePicker
 import app.squirrel.ui.files.FilesTab
 import app.squirrel.ui.files.addMenu
+import app.squirrel.ui.music.musicAddMenu
 import app.squirrel.ui.files.LocalFilePicker
 import app.squirrel.ui.sharing.SharedTab
 import app.squirrel.ui.notifications.NotificationPrompt
@@ -95,7 +96,13 @@ fun App(
                                     music = music?.let { { MusicTab(graph) } },
                                     overBar = { modifier -> if (music != null) MusicPlayerHost(music, modifier) },
                                     topActions = { select -> NotificationsBell(graph, notifications, select) },
-                                    addMenu = { select -> addMenu(graph) { select(AppTab.Files) } },
+                                    addMenu = { current, select ->
+                                        if (current == AppTab.Music && music != null) {
+                                            musicAddMenu(graph) { select(AppTab.Music) }
+                                        } else {
+                                            addMenu(graph) { select(AppTab.Files) }
+                                        }
+                                    },
                                 )
                                 }
                             }

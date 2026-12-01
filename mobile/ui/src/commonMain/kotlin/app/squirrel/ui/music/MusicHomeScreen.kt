@@ -1,5 +1,11 @@
 package app.squirrel.ui.music
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.squirrel.ui.files.UploadsViewModel
+import app.squirrel.ui.files.UploadRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -52,13 +58,30 @@ fun pinTiles(pins: List<Pin>, open: MusicOpen) = pins.map { pin ->
  * downloads only, labelled.
  */
 @Composable
-fun MusicHome(vm: MusicHomeViewModel, playingId: String?, open: MusicOpen) {
+fun MusicHome(vm: MusicHomeViewModel, playingId: String?, open: MusicOpen, uploads: UploadsViewModel?) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val folder = state.overview?.uploadFolderId
+    val queued by (uploads?.items ?: remember { MutableStateFlow(emptyList()) }).collectAsStateWithLifecycle()
+    val adding = queued.filter { it.parentId == folder }
+    // Each file that reaches the Music folder: reload until the server has read it.
+    LaunchedEffect(uploads, folder) {
+        if (uploads != null && folder != null) uploads.finished.filter { it == folder }.collect { vm.refreshUntilRead() }
+    }
     var menu by remember { mutableStateOf<MusicTrack?>(null) }
     val actions = remember(vm) { vm.trackActions }
     val o = state.overview.takeUnless { state.offline }
     PullToRefresh(state.loading, vm::refresh) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(Tokens.space5), contentPadding = PaddingValues(bottom = RailClearance)) {
+            state.notice?.let { notice ->
+                item(key = "notice") {
+                    Alert(notice, actions = { Button("Dismiss", onClick = { vm.tell(null) }, variant = ButtonVariant.Quiet, size = ButtonSize.Sm) })
+                }
+            }
+            if (adding.isNotEmpty()) item(key = "adding") {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.space2)) {
+                    UploadRows(adding) { key -> uploads?.dismiss(key) }
+                }
+            }
             if (state.offline) item(key = "offline") {
                 Alert(OFFLINE_TEXT, actions = { Button("Try again", onClick = vm::refresh, variant = ButtonVariant.Quiet, size = ButtonSize.Sm) })
             }
@@ -68,7 +91,7 @@ fun MusicHome(vm: MusicHomeViewModel, playingId: String?, open: MusicOpen) {
                 BasicText("${formatCount(o.counts.pending)} ${if (o.counts.pending == 1L) "track" else "tracks"} being added", style = SquirrelTheme.type.caption.tabular())
             }
             if (state.empty) item(key = "empty") {
-                EmptyState(SquirrelIcon.Music, "Your music", "Upload MP3, FLAC or other audio files from the web. Albums and artists come from their tags.")
+                EmptyState(SquirrelIcon.Music, "Your music", "Add MP3, FLAC or other audio files with the + button, or from the web. Albums and artists come from their tags.")
             }
             if (o != null) {
                 item(key = "played") { TileRow("Recently played", o.recentlyPlayed.map { it.tile(open) }) }

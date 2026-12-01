@@ -29,10 +29,13 @@ import kotlinx.serialization.Serializable
 /** A file chosen in the system picker: its name, and its bytes once opened (null: unreadable). */
 class PickedFile(val name: String, val open: suspend () -> AssetReader?, val release: () -> Unit = {})
 
+/** What the picker offers: any file, or audio only (adding music). */
+enum class PickKind { Any, Audio }
+
 /** The system's file (or photo) picker; null where none is wired (tests, previews). */
 interface FilePicker {
     /** The files the user chose; empty when they cancelled. */
-    suspend fun pick(): List<PickedFile>
+    suspend fun pick(kind: PickKind = PickKind.Any): List<PickedFile>
 }
 
 val LocalFilePicker = staticCompositionLocalOf<FilePicker?> { null }

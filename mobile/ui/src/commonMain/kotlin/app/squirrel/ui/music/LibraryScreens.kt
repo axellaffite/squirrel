@@ -123,7 +123,7 @@ private fun LazyGridScope.onlineItems(vm: LibraryViewModel, state: LibraryState,
     }
     if (state.loaded && state.albums.isEmpty() && state.artists.isEmpty() && state.tracks.isEmpty() && state.playlists.isEmpty()) {
         item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-            EmptyState(SquirrelIcon.Music, "Nothing here yet", if (vm.section == LibrarySection.Playlists) "Make a playlist, then add tracks to it." else "Upload music from the web.")
+            EmptyState(SquirrelIcon.Music, "Nothing here yet", if (vm.section == LibrarySection.Playlists) "Make a playlist, then add tracks to it." else "Add music with the + button, or from the web.")
         }
     }
 }

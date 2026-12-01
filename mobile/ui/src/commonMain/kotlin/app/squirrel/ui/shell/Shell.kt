@@ -86,7 +86,7 @@ fun Shell(
      * The add menu's actions (and the sheets they open, composed here); [select] shows a section.
      * Always composed, so a sheet it shows outlives the bar hiding for the keyboard.
      */
-    addMenu: @Composable (select: (AppTab) -> Unit) -> List<MenuAction> = { emptyList() },
+    addMenu: @Composable (current: AppTab, select: (AppTab) -> Unit) -> List<MenuAction> = { _, _ -> emptyList() },
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Photos.name) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -162,7 +162,8 @@ fun Shell(
                 }
             }
         }
-        val addActions = addMenu { tab = it.name }
+        // What + adds depends on the section shown (Music adds music to the library).
+        val addActions = addMenu(AppTab.valueOf(current.name)) { tab = it.name }
         // While the keyboard is up, the bar would ride above it and cover the field being typed in.
         // It floats `--space-3` above the bottom inset, `--frame` from the sides.
         val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
