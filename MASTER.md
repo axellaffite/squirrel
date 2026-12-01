@@ -394,8 +394,10 @@ platforms. It adds no value: every token comes from `tokens.css` through the gen
   notch and icon, icon sinks 1 dp; selected `--accent` notch and `--accent-ink` icon; keyboard focus a
   32 dp `--ink` notch. No fills or circles on tabs. The add button is an `--accent` circle filling the
   inner height (`--rail-bar-h` − 2 × pad − 2), `--on-accent` plus icon that turns 45° while its menu
-  is open, `--shadow-hover`. Its menu (a Menu above the bar, with an arrow) holds Upload files and New
-  folder, into the folder open in Files, otherwise the root.
+  is open, `--shadow-hover`. What it adds follows the tab shown (2026-12-01): on Music it adds music at once (the
+  audio picker; the button is named "Add music", no menu); elsewhere its menu (a Menu above the
+  bar, with an arrow) holds Upload files and New folder, into the folder open in Files, otherwise
+  the root.
 - **Lists**: rows grouped in one `--card` with `--hair` separators and 32 dp icon tiles, not separate
   row cards.
 - **Gallery**: the photo tokens unchanged: rows `--photo-row` (112), tiles `--radius-tile` (6), gaps
