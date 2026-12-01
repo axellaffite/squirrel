@@ -185,8 +185,14 @@
 			gap: 0;
 		}
 
+		/* The 44 px transport row and the seek bar must fit the 72 px bar: here (a pointer
+		   layout) the seek bar's hit area is 24 px, tucked 4 px under the transport. */
 		.centre :global(.seek) {
-			margin-top: calc(-1 * var(--space-2));
+			margin-top: calc(-1 * var(--space-1));
+		}
+
+		.centre :global(.slider) {
+			height: var(--space-5);
 		}
 
 		.side {

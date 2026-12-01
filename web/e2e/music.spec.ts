@@ -22,6 +22,23 @@ function player(page: Page) {
 	return page.getByRole('region', { name: 'Player' });
 }
 
+/** The transport and seek bar sit inside the player bar at every width that shows them. */
+async function expectBarFits(page: Page) {
+	const original = page.viewportSize();
+	for (const width of [1280, 800]) {
+		await page.setViewportSize({ width, height: 800 });
+		const bar = await player(page).boundingBox();
+		const transport = await player(page).getByRole('group', { name: 'Playback' }).boundingBox();
+		const seek = await player(page).getByRole('slider', { name: /^Seek / }).boundingBox();
+		for (const box of [transport, seek]) {
+			expect(box && bar, `width ${width}`).toBeTruthy();
+			expect(box!.y, `top at width ${width}`).toBeGreaterThan(bar!.y);
+			expect(box!.y + box!.height, `bottom at width ${width}`).toBeLessThan(bar!.y + bar!.height);
+		}
+	}
+	if (original) await page.setViewportSize(original);
+}
+
 test('music: upload, play, next, a playlist shared with someone who opens it', async ({ browser }) => {
 	test.setTimeout(180_000);
 	// Fresh accounts: no other spec's music shows up.
@@ -56,6 +73,7 @@ test('music: upload, play, next, a playlist shared with someone who opens it', a
 	await expect(tracks.nth(0).getByRole('button', { name: 'Play Winter Storage' })).toHaveAttribute('aria-current', 'true');
 	await player(alice).getByRole('button', { name: 'Next track' }).click();
 	await expect(player(alice).getByTestId('player-title')).toHaveText('Hazelnut Waltz');
+	await expectBarFits(alice);
 
 	// A new playlist from a track's actions.
 	const playlist = `Road trip ${randomUUID().slice(0, 6)}`;
