@@ -26,6 +26,15 @@ one. HEIC photos from iPhones are supported.
 
 ![Albums](docs/screenshots/albums.png)
 
+**Music.** A music library of its own, kept apart from your files: albums, artists and covers
+come from the files' tags. Make playlists, like tracks and albums, and find what you played or
+added last. On the web, a player keeps playing while you browse. The Android app streams your
+music or keeps albums and playlists on the phone for offline listening. In the car, Squirrel
+is an Android Auto app: browse, search or say "play … on Squirrel". Its home shows the playlists
+you played last and the music you added last, each playlist opens on a Play and a Shuffle
+button, and the player has Shuffle and Repeat (the whole playlist, or the track playing). Share an
+album or a playlist, read-only, with someone on the server.
+
 **Search that understands photos.** Photos are tagged ("beach", "dog", "snow") and
 searchable by what they show, in any language ("dog on the beach", "chien sur la plage").
 Faces are grouped into people you can name. It all runs on the server's own processor, and
@@ -48,7 +57,7 @@ nothing but the link pages.
 
 **Phone app.** An Android and iOS app backs up your camera roll in the background. It only ever
 adds: deleting a photo on the phone never deletes it from the server. Each phone can be
-signed out from the web.
+signed out from the web. On Android it also plays your music, at home and in the car.
 
 **Private by design.** Invitation-only accounts, everything served over HTTPS inside your
 [Tailscale](https://tailscale.com) network, files stored once however many times they are
@@ -68,6 +77,21 @@ server and the background worker next to Postgres.
 
 The image comes with everything, machine learning models included; nothing is downloaded at
 run time. Public links are optional: the deploy guide covers them.
+
+### Android Auto with the APK
+
+Android Auto only lists apps installed from the Play Store. If you installed Squirrel from the
+APK on the [releases page](https://github.com/axellaffite/squirrel/releases), allow it once:
+
+1. On the phone, open Android Auto's settings: search for "Android Auto" in Settings (on a
+   Samsung: Settings › Connected devices › Android Auto).
+2. Scroll to the bottom and tap **Version** about ten times, then accept: developer mode is on.
+3. In the **⋮** menu › **Developer settings**, tick **Unknown sources**.
+4. Restart Android Auto: force-stop it (Settings › Apps › Android Auto › Force stop) or
+   disconnect from the car and connect again. It reads its list of apps when it starts.
+
+Squirrel then shows with the car's media apps. If an update of Android Auto turns Unknown
+sources off again, Squirrel disappears from the car until you tick it again.
 
 ## Documentation
 

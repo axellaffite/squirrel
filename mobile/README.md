@@ -140,12 +140,24 @@ version; albums and playlists downloaded for offline listening live in a separat
 cache (`filesDir/music-downloads`), Wi-Fi only per download if chosen. Everything goes at sign-out.
 
 **Android Auto with a sideloaded build.** Android Auto lists only apps from Play until told
-otherwise:
+otherwise (its log says `CAR.VALIDATOR: Package DENIED; failed all other checks [app.squirrel.android]`):
 
-1. On the phone, open Android Auto's settings (Settings › Connected devices › Connection
-   preferences › Android Auto), scroll to "Version" and tap it ten times: developer mode is on.
+1. On the phone, open Android Auto's settings (search "Android Auto" in Settings; on a Samsung:
+   Settings › Connected devices › Android Auto), scroll to "Version" and tap it ten times:
+   developer mode is on.
 2. In the menu (⋮) › Developer settings, enable **Unknown sources**.
-3. Sign in to Squirrel and play something once; Squirrel then shows in the car's media apps.
+3. Restart Android Auto (force-stop it, or reconnect to the car): it reads its app list, and
+   remembers a media app that failed to connect, until it starts again.
+4. Sign in to Squirrel; it then shows in the car's media apps.
+
+**What the car shows.** Home: the playlists last played on this phone (the app or the car;
+recorded on the phone, `music_recent_playlist`, at most 20 kept and 5 shown), the albums added
+last, then Favourites when there are some, each section as a grid row. A playlist opens on Play
+(in order) and Shuffle (from a random track) rows, drawn by `CarIcons` as round buttons in the
+dark scheme's accent and tint, then its tracks. The player has Shuffle and Repeat (off → all →
+this track) buttons (`PlayerButtons`): media3 hands the car only buttons allowed in the overflow
+slot. Covers are cropped to a centred square with rounded corners (`CarArt`), since many files
+carry wide artwork between coloured bands.
 
 **Testing without a car: the Desktop Head Unit (DHU).** Install it from the SDK Manager (SDK Tools ›
 "Android Auto Desktop Head Unit Emulator"), then:
@@ -154,13 +166,17 @@ otherwise:
     adb forward tcp:5277 tcp:5277
     $ANDROID_HOME/extras/google/auto/desktop-head-unit
 
-Check: Squirrel in the media apps; Home, Playlists, Library (Artists → albums → tracks; Albums) and
+Check: Squirrel in the media apps; Home (Recently played, Recently added), Playlists (Play and
+Shuffle on top of each), Library (Artists → albums → tracks; Albums) and
 Downloaded browse, albums as a grid and tracks as a list, with covers; search (the magnifier) finds
 artists, albums and tracks; a track plays its album from it; the DHU's voice ("play Discovery on
 Squirrel", type `mic play Discovery` in the DHU console) plays it; with the server out of reach
 (Tailscale off) the pages show what is downloaded. Covers come from
-`content://app.squirrel.android.artwork/<track id>`, which answers only this app and the media
-controllers connected to the session (the car app, the system).
+`content://app.squirrel.android.artwork/<track id>?look=square` (the car caches covers by address,
+so a new look gets a new `look`) and the Play and Shuffle buttons from `…/artwork/icon/<name>`;
+both answer only this app and the media controllers connected to the session (the car app, the
+system). After the app is reinstalled, Android Auto may keep showing "Squirrel isn't working"
+until it restarts.
 
 ## iOS: run on the simulator
 
