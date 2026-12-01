@@ -1,6 +1,6 @@
 {
     "name": "app",
-    "description": "The shell once signed in: the bottom bar's sections (photos, files, shared, backup). Always shown after sign-in.",
+    "description": "The shell once signed in: the bottom bar's sections (photos, files, shared, and music where the phone plays music, else backup; backup then opens from the account menu, and go_to backup still shows it). Always shown after sign-in.",
     "actions": [
         {
             "name": "go_to",
@@ -14,7 +14,8 @@
                             "photos",
                             "files",
                             "shared",
-                            "backup"
+                            "backup",
+                            "music"
                         ]
                     }
                 },
@@ -33,7 +34,8 @@
                     "photos",
                     "files",
                     "shared",
-                    "backup"
+                    "backup",
+                    "music"
                 ],
                 "description": "The section shown"
             },
@@ -45,10 +47,11 @@
                         "photos",
                         "files",
                         "shared",
-                        "backup"
+                        "backup",
+                        "music"
                     ]
                 },
-                "description": "Every section of the bottom bar"
+                "description": "The bottom bar's sections; backup, when not among them, opens from the account menu (go_to backup still shows it)"
             }
         },
         "required": [

@@ -30,13 +30,18 @@ fun SquirrelDatabase.recordScanned(asset: ScannedAsset, generation: Long) = tran
 }
 
 /**
- * Forgets the backup queue, the scan position and the account's settings (sign-out, revocation,
- * another account). The server address and backup preferences stay.
+ * Forgets the backup queue, the scan position, the music kept offline and its unsent plays, and
+ * the account's settings (sign-out, revocation, another account). The server address and backup
+ * preferences stay.
  */
 fun SquirrelDatabase.forgetDevice() = transaction {
     localAssetQueries.deleteAll()
     scanStateQueries.clear()
     transferResultQueries.clear()
+    musicQueries.clearPinTracks()
+    musicQueries.clearPins()
+    musicQueries.clearDownloads()
+    musicQueries.clearPlays()
     settingQueries.removeDeviceState()
 }
 

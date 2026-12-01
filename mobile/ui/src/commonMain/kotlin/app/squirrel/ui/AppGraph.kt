@@ -33,7 +33,12 @@ import app.squirrel.shared.sync.Scanner
 import app.squirrel.shared.sync.SyncEngine
 import app.squirrel.shared.sync.SyncState
 import app.squirrel.shared.sync.backupStatus
+import app.squirrel.shared.music.MusicDownloads
+import app.squirrel.shared.music.MusicRepository
+import app.squirrel.shared.music.MusicStore
 import app.squirrel.ui.backup.BackupPlatform
+import app.squirrel.ui.music.MusicDeps
+import app.squirrel.ui.music.MusicPlatform
 import app.squirrel.ui.files.FileHandoff
 import app.squirrel.ui.images.ImagesPlatform
 import app.squirrel.ui.images.forgetEverything
@@ -77,6 +82,9 @@ private class SettingsPendingClear(private val settings: SettingsStore) : Pendin
 
 private const val NOTIFICATIONS_ASKED_KEY = "notifications.asked"
 
+/** Pinned music is read again from the server at most this often (on coming back to the app). */
+private const val MUSIC_SYNC_INTERVAL_MS = 60 * 60 * 1000L
+
 /** "1" when the blur filter blurred something at the last answer (forgotten at sign-out). */
 private const val BLUR_ACTIVE_KEY = "photos.blur_active"
 
@@ -100,6 +108,8 @@ class AppGraph(
     val files: FileHandoff? = null,
     /** Downloads saved to the phone (photo library, Downloads); null where not wired. */
     val saver: PhotoSaver? = null,
+    /** The music player and downloader; null where the platform has none (iOS keeps its Backup tab). */
+    val music: MusicPlatform? = null,
     private val clock: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
 ) {
     val database: SquirrelDatabase = createDatabase(driver)
@@ -111,6 +121,13 @@ class AppGraph(
     var api: SquirrelApi? = null
         private set
     val queue = Queue(database)
+
+    /** Music kept on the phone and plays not sent yet (this account's; forgotten at sign-out). */
+    val musicStore = MusicStore(database, io)
+
+    /** Keeps pinned albums and playlists downloaded; null without a music platform. */
+    val musicDownloads: MusicDownloads? = music?.let { MusicDownloads(musicStore, it.downloads, io) }
+    private var musicSyncedAt: Long? = null
     private val _syncEngine = MutableStateFlow<SyncEngine?>(null)
     private val _imageLoader = MutableStateFlow<ImageLoader?>(null)
 
@@ -173,6 +190,7 @@ class AppGraph(
         this.api = api
         images?.let { _imageLoader.value = squirrelImageLoader(it, api.httpClient) }
         blurred.start(load = { api.photos.blurredPhotos().bodyOrThrow().nodeIds }, wasActive = blurActive)
+        syncMusic()
         val platform = backup ?: return
         _syncEngine.value = SyncEngine(
             source = platform.source,
@@ -188,12 +206,52 @@ class AppGraph(
         )
     }
 
+    /** The music screens' dependencies for the signed-in account (null when signed out). */
+    fun musicDeps(): MusicDeps? = api?.let { MusicDeps(MusicRepository(it), musicStore, musicDownloads, music, io) }
+
+    /**
+     * Sends the plays recorded while offline (best effort: what fails stays for later). Called from
+     * the foreground and from the platform's background worker. The number sent.
+     */
+    suspend fun flushPlays(): Int {
+        awaitReady()
+        val api = api ?: return 0
+        return try {
+            withContext(io) { MusicRepository(api).flushPlays(musicStore) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    /** Reads the pinned albums and playlists again (at most hourly) and downloads what changed. */
+    private fun syncMusic() {
+        val downloads = musicDownloads ?: return
+        val api = api ?: return
+        val now = clock()
+        if (musicSyncedAt?.let { now - it < MUSIC_SYNC_INTERVAL_MS } == true) return
+        musicSyncedAt = now
+        scope.launch {
+            try {
+                flushPlays()
+                downloads.sync(MusicRepository(api)::pinContent)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                musicSyncedAt = null // The next foreground tries again.
+            }
+        }
+    }
+
     /**
      * The app's UI came to the foreground: the place, besides sign-in and settings changes, where
      * the schedule is (re-)applied. A process a worker woke does not touch the schedule.
      */
     fun onAppVisible() {
         applySchedule()
+        syncMusic()
+        if (music != null && api != null) scope.launch { flushPlays() }
         val platform = backup ?: return
         if (_syncEngine.value == null) return
         scope.launch(io) {
@@ -309,6 +367,15 @@ class AppGraph(
         (_state.value as? AppState.SignedIn)?.scope?.close()
         blurred.reset()
         backup?.cancel()
+        // Playback stops, and the stream cache, downloads and covers go with the account.
+        try {
+            music?.forget()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The tables are still cleared below; files left behind are unreadable without a session.
+        }
+        musicSyncedAt = null
         // Thumbnails, previews and downloaded files are this account's private data. Screens
         // lose the loader first, so none of them loads into the caches while they are cleared.
         val loader = _imageLoader.value

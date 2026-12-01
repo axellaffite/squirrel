@@ -1,0 +1,71 @@
+{
+    "name": "music_artist",
+    "description": "An artist's albums (open one with music_nav open_album). Reached by: music_nav open_artist <id>.",
+    "actions": [
+        {
+            "name": "refresh",
+            "description": "Reload the artist's albums",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "type": "string"
+            },
+            "name": {
+                "type": "string"
+            },
+            "albums": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What music_nav open_album takes"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "year": {
+                            "type": "integer",
+                            "nullable": true
+                        },
+                        "mine": {
+                            "type": "boolean",
+                            "description": "In your own library (false: shared with you, read-only)"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "artist"
+                    ]
+                },
+                "description": "By title (music_nav open_album opens one)"
+            },
+            "offline": {
+                "type": "boolean"
+            },
+            "loading": {
+                "type": "boolean"
+            },
+            "error": {
+                "type": "string",
+                "nullable": true
+            }
+        },
+        "required": [
+            "id",
+            "name"
+        ]
+    }
+}

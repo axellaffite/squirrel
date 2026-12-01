@@ -1,0 +1,229 @@
+{
+    "name": "player",
+    "description": "The music player: the mini player above the bottom bar and its Now playing sheet (open/close), play/pause, next, previous, seek, shuffle, repeat, the queue. Its actions apply once something plays. Always shown after sign-in on Android.",
+    "actions": [
+        {
+            "name": "clear",
+            "description": "Clear the queue (the player stops and hides)",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "close",
+            "description": "Close Now playing",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "next",
+            "description": "The next track",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "open",
+            "description": "Open Now playing, as tapping the mini player does",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "previous",
+            "description": "Back to the start, or the previous track within the first 3 s",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "repeat",
+            "description": "Repeat off, all (the queue) or one (the track)",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "off",
+                            "all",
+                            "one"
+                        ]
+                    }
+                },
+                "required": [
+                    "mode"
+                ]
+            }
+        },
+        {
+            "name": "seek",
+            "description": "Go to a position, in ms",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "positionMs": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "positionMs"
+                ]
+            }
+        },
+        {
+            "name": "shuffle",
+            "description": "Shuffle on or off",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "on": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "on"
+                ]
+            }
+        },
+        {
+            "name": "skip_to",
+            "description": "Play the queue's track at index",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "index"
+                ]
+            }
+        },
+        {
+            "name": "toggle",
+            "description": "Play or pause, as the mini player's button does",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "track": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The track (file node) id: what play_track and the track actions take"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "artist": {
+                        "type": "string"
+                    },
+                    "album": {
+                        "type": "string"
+                    },
+                    "duration": {
+                        "type": "string",
+                        "description": "m:ss"
+                    },
+                    "favourite": {
+                        "type": "boolean"
+                    },
+                    "playing": {
+                        "type": "boolean",
+                        "description": "The track playing now"
+                    },
+                    "itemId": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "A playlist item id (remove takes it); null outside playlists"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "artist",
+                    "album",
+                    "duration"
+                ],
+                "nullable": true,
+                "description": "The track playing or paused; null with an empty queue (no mini player)"
+            },
+            "playing": {
+                "type": "boolean"
+            },
+            "position": {
+                "type": "string",
+                "description": "Position in the track, m:ss"
+            },
+            "positionMs": {
+                "type": "integer"
+            },
+            "durationMs": {
+                "type": "integer"
+            },
+            "shuffle": {
+                "type": "boolean"
+            },
+            "repeat": {
+                "type": "string",
+                "enum": [
+                    "off",
+                    "all",
+                    "one"
+                ]
+            },
+            "queue": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "index": {
+                            "type": "integer"
+                        },
+                        "id": {
+                            "type": "string"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "current": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "index",
+                        "id",
+                        "title",
+                        "artist",
+                        "current"
+                    ]
+                }
+            },
+            "sheetOpen": {
+                "type": "boolean",
+                "description": "The Now playing sheet is open"
+            },
+            "error": {
+                "type": "string",
+                "nullable": true
+            }
+        }
+    }
+}

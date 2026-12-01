@@ -1,0 +1,307 @@
+{
+    "name": "music_album",
+    "description": "A music album's page: play or shuffle, like, track actions (play next, queue, add to playlist, like), download for offline (Wi-Fi only or not) with progress. Reached by: music_nav open_album <id>.",
+    "actions": [
+        {
+            "name": "add_to_playlist",
+            "description": "Add a track to one of your playlists (playlist id), or to a new one named new_name",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "playlist": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "newName": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "add_to_queue",
+            "description": "Queue a track at the end",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "delete",
+            "description": "Your playlist only: delete it (the tracks stay in your library); the page closes",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "download",
+            "description": "Keep it on this phone for offline listening (wifi_only: only on Wi-Fi); again changes wifi_only",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "wifiOnly": {
+                        "type": "boolean"
+                    }
+                }
+            }
+        },
+        {
+            "name": "like",
+            "description": "Album only: like or unlike it (on)",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "on": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "on"
+                ]
+            }
+        },
+        {
+            "name": "like_track",
+            "description": "Like or unlike one of its tracks",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "on": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "on"
+                ]
+            }
+        },
+        {
+            "name": "play",
+            "description": "Play from the track at index (0 = the first), as tapping a row does; shuffle shuffles the rest",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "integer"
+                    },
+                    "shuffle": {
+                        "type": "boolean"
+                    }
+                }
+            }
+        },
+        {
+            "name": "play_next",
+            "description": "Queue a track right after the one playing",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "refresh",
+            "description": "Reload the page",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "remove",
+            "description": "Your playlist only: take one item out (item_id of the row)",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "itemId": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "itemId"
+                ]
+            }
+        },
+        {
+            "name": "remove_download",
+            "description": "Delete it from this phone (tracks another download keeps stay)",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "rename",
+            "description": "Your playlist only: rename it",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "kind": {
+                "type": "string",
+                "description": "album or playlist"
+            },
+            "id": {
+                "type": "string"
+            },
+            "title": {
+                "type": "string"
+            },
+            "subtitle": {
+                "type": "string",
+                "nullable": true,
+                "description": "The album's artist, or who shared the playlist"
+            },
+            "year": {
+                "type": "integer",
+                "nullable": true
+            },
+            "tracks": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "The track (file node) id: what play_track and the track actions take"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "album": {
+                            "type": "string"
+                        },
+                        "duration": {
+                            "type": "string",
+                            "description": "m:ss"
+                        },
+                        "favourite": {
+                            "type": "boolean"
+                        },
+                        "playing": {
+                            "type": "boolean",
+                            "description": "The track playing now"
+                        },
+                        "itemId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "A playlist item id (remove takes it); null outside playlists"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "artist",
+                        "album",
+                        "duration"
+                    ]
+                },
+                "nullable": true,
+                "description": "In order; null until loaded"
+            },
+            "favourite": {
+                "type": "boolean",
+                "description": "Album: you liked it"
+            },
+            "mine": {
+                "type": "boolean",
+                "description": "Yours (false: shared with you, read-only: no rename, delete or remove)"
+            },
+            "download": {
+                "type": "object",
+                "properties": {
+                    "wifiOnly": {
+                        "type": "boolean",
+                        "description": "Downloads only on Wi-Fi"
+                    },
+                    "done": {
+                        "type": "integer",
+                        "description": "Tracks on the phone"
+                    },
+                    "tracks": {
+                        "type": "integer",
+                        "description": "Tracks it keeps"
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "description": "Bytes on the phone so far"
+                    },
+                    "size": {
+                        "type": "integer",
+                        "description": "Bytes in all"
+                    }
+                },
+                "required": [
+                    "wifiOnly",
+                    "done",
+                    "tracks",
+                    "bytes",
+                    "size"
+                ],
+                "nullable": true,
+                "description": "Kept on this phone for offline listening, with its progress; null when not"
+            },
+            "offline": {
+                "type": "boolean",
+                "description": "The server is out of reach: the tracks are those downloaded"
+            },
+            "loading": {
+                "type": "boolean"
+            },
+            "error": {
+                "type": "string",
+                "nullable": true
+            },
+            "notice": {
+                "type": "string",
+                "nullable": true,
+                "description": "What the last action said"
+            }
+        },
+        "required": [
+            "kind",
+            "id",
+            "title"
+        ]
+    }
+}

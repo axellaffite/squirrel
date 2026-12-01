@@ -38,8 +38,13 @@ import app.squirrel.theme.components.PullToRefresh
 import app.squirrel.ui.OnForeground
 import app.squirrel.ui.PullableColumn
 
-/** Bottom space so the last row clears the floating rail. */
-val RailClearance = Tokens.railBarH + Tokens.frame * 2
+/** Whether the mini player floats above the rail (the music queue is not empty). */
+val LocalMiniPlayer = androidx.compose.runtime.compositionLocalOf { false }
+
+/** Bottom space so the last row clears the floating rail, and the mini player above it when shown. */
+val RailClearance: androidx.compose.ui.unit.Dp
+    @Composable get() = Tokens.railBarH + Tokens.frame * 2 +
+        if (LocalMiniPlayer.current) Tokens.playerH + Tokens.space2 else androidx.compose.ui.unit.Dp(0f)
 
 /**
  * The timeline: month headings, justified rows, placeholder rows until each month loads.

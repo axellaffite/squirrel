@@ -61,6 +61,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.androidx.work)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.media3.exoplayer.workmanager)
+    implementation(libs.coroutines.guava)
     // LS-DO (an agent lists and drives the screens): debug builds only, see checkReleaseHasNoLsDo.
     debugImplementation(libs.lsdo.runtime.compose)
 
@@ -70,6 +75,7 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
 
     androidTestImplementation(libs.kotlin.test)
     androidTestImplementation(libs.androidx.test.core)

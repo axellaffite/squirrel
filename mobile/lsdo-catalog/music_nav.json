@@ -1,0 +1,137 @@
+{
+    "name": "music_nav",
+    "description": "The Music section's pages: the home page (its rows, or a full list: show albums/artists/tracks/playlists), an album, artist or playlist (open_* by id), search, back. Android only. Reached by: app go_to music.",
+    "actions": [
+        {
+            "name": "back",
+            "description": "Back one page. Not on the home page",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "open_album",
+            "description": "Open an album's page by id (from any music screen's rows)",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "open_artist",
+            "description": "Open an artist's page by id",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "open_playlist",
+            "description": "Open a playlist's page by id",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "search",
+            "description": "Open music search (screen music_search), as the header's search button does",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "show",
+            "description": "On the home page, show the rows or a full list, as its tabs do",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "section": {
+                        "type": "string",
+                        "enum": [
+                            "home",
+                            "albums",
+                            "artists",
+                            "tracks",
+                            "playlists"
+                        ]
+                    }
+                },
+                "required": [
+                    "section"
+                ]
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "page": {
+                "type": "string",
+                "enum": [
+                    "home",
+                    "album",
+                    "artist",
+                    "playlist",
+                    "search"
+                ],
+                "description": "The page shown: home (screen music_home or music_library), an album (music_album), an artist (music_artist), a playlist (music_playlist), search (music_search)"
+            },
+            "section": {
+                "type": "string",
+                "enum": [
+                    "home",
+                    "albums",
+                    "artists",
+                    "tracks",
+                    "playlists"
+                ],
+                "description": "On the home page: the rows (home) or one full list (screen music_library)"
+            },
+            "id": {
+                "type": "string",
+                "nullable": true,
+                "description": "The album, artist or playlist open"
+            },
+            "name": {
+                "type": "string",
+                "nullable": true
+            }
+        },
+        "required": [
+            "page"
+        ]
+    }
+}

@@ -16,12 +16,13 @@ enum class AppTab {
     @SerialName("files") Files,
     @SerialName("shared") Shared,
     @SerialName("backup") Backup,
+    @SerialName("music") Music,
 }
 
 @Serializable
 data class AppState(
     @Doc("The section shown") val tab: AppTab,
-    @Doc("Every section of the bottom bar") val tabs: List<AppTab> = AppTab.entries,
+    @Doc("The bottom bar's sections; backup, when not among them, opens from the account menu (go_to backup still shows it)") val tabs: List<AppTab> = AppTab.entries,
 )
 
 /** What an agent can do anywhere once signed in (LS-DO): the navigation the bottom bar offers. */
@@ -35,14 +36,20 @@ sealed interface AppIntent {
  * The shell as an LS-DO screen ("app"). The tab stays the shell's own saveable Compose state:
  * [select] sets it exactly as the bottom bar does, and [shown] mirrors it back here.
  */
-class ShellLsDo(initial: AppTab, private val select: (AppTab) -> Unit) : LsDoScreen<AppState, AppIntent> {
+class ShellLsDo(
+    initial: AppTab,
+    private val tabs: List<AppTab> = AppTab.entries - AppTab.Music,
+    private val select: (AppTab) -> Unit,
+) : LsDoScreen<AppState, AppIntent> {
     override val lsdo = lsdoSpec<AppState, AppIntent>()
 
-    private val _state = MutableStateFlow(AppState(initial))
+    private val _state = MutableStateFlow(AppState(initial, tabs))
     override val state: StateFlow<AppState> = _state.asStateFlow()
 
     override suspend fun perform(intent: AppIntent): String? = when (intent) {
-        is AppIntent.GoTo -> {
+        is AppIntent.GoTo -> if (intent.tab != AppTab.Backup && intent.tab !in tabs) {
+            "There is no ${intent.tab.name} section on this phone."
+        } else {
             select(intent.tab)
             null
         }
@@ -50,6 +57,6 @@ class ShellLsDo(initial: AppTab, private val select: (AppTab) -> Unit) : LsDoScr
 
     /** The shell recomposed with [tab] shown. */
     fun shown(tab: AppTab) {
-        _state.value = AppState(tab)
+        _state.value = AppState(tab, tabs)
     }
 }

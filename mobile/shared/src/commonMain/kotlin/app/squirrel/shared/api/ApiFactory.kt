@@ -9,6 +9,7 @@ import app.squirrel.api.apis.ExploreApi
 import app.squirrel.api.apis.FilesApi
 import app.squirrel.api.apis.NotificationsApi
 import app.squirrel.api.apis.FriendsApi
+import app.squirrel.api.apis.MusicApi
 import app.squirrel.api.apis.PeopleApi
 import app.squirrel.api.apis.SearchApi
 import app.squirrel.api.apis.SharingApi
@@ -123,6 +124,8 @@ class SquirrelApi(
 
     /** The caller's friends: picks in the Share sheet, and the Friends screen. */
     val friends = FriendsApi(baseUrl, authed)
+    /** The music library, playlists, likes and plays (`/api/music`). */
+    val music = MusicApi(baseUrl, authed)
     val uploads = UploadsFacade(baseUrl, authed)
     val chunks = ChunkUploader(baseUrl, authed, public)
 
@@ -138,6 +141,29 @@ class SquirrelApi(
         val sized = px?.let { "&px=$it" }.orEmpty()
         return "$baseUrl/api/files/${id.encodeURLPathPart()}/thumbnail?size=$size&v=$version$sized"
     }
+
+    /** A music track's embedded cover (`thumbnail` of the track's node; `has_cover` says it exists). */
+    fun coverUrl(trackId: String, preview: Boolean = false): String =
+        "$baseUrl/api/files/${trackId.encodeURLPathPart()}/thumbnail?size=${if (preview) "preview" else "thumb"}"
+
+    /** Whether [url] is this server's own (scheme, host, port): the only place the token may go. */
+    fun isOwnUrl(url: String): Boolean = try {
+        ours(Url(url))
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * The access token for another HTTP stack (the Android music player's OkHttp): null when signed
+     * out. Send it only to [isOwnUrl] addresses.
+     */
+    suspend fun accessToken(): String? = session.accessToken()
+
+    /**
+     * A new access token after [stale] was refused (a 401), through the same single-flight refresh
+     * as every API call; null when the device is signed out.
+     */
+    suspend fun refreshAccessToken(stale: String?): String? = session.refresh(stale, ::callRefresh)
 
     /** `GET /api/files/{id}/content`: the original bytes. */
     fun contentUrl(id: String): String = "$baseUrl/api/files/${id.encodeURLPathPart()}/content"

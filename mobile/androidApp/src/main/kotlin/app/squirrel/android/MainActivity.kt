@@ -3,7 +3,9 @@ package app.squirrel.android
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.app.SearchManager
 import android.content.Intent
+import android.provider.MediaStore
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -82,16 +84,31 @@ class MainActivity : ComponentActivity() {
             scope.launch(Dispatchers.IO) { app.backup.scheduler.onNewMedia(app.graph.settings.backup()) }
         }
         setContent { App(app.graph, photoActions, picker, notificationPrompt) }
+        playFromSearch(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        playFromSearch(intent)
+    }
+
+    /** "Play X on Squirrel" from the Assistant: the music session finds and plays it. */
+    private fun playFromSearch(intent: Intent?) {
+        if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
+        (application as SquirrelApp).music.playFromSearch(intent.getStringExtra(SearchManager.QUERY).orEmpty())
     }
 
     override fun onStart() {
         super.onStart()
-        (application as SquirrelApp).graph.onAppVisible()
+        val app = application as SquirrelApp
+        app.graph.onAppVisible()
+        app.music.connect()
         observer.register()
     }
 
     override fun onStop() {
         observer.unregister()
+        (application as SquirrelApp).music.disconnect()
         super.onStop()
     }
 

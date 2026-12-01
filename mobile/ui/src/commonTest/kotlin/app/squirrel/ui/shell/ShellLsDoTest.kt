@@ -34,6 +34,25 @@ class ShellLsDoTest {
         val goTo = requireNotNull(registry.ls("app")).getValue("actions").jsonArray.single().jsonObject
         val tabs = goTo.getValue("params").jsonObject.getValue("properties").jsonObject.getValue("tab").jsonObject.getValue("enum").jsonArray
 
-        assertEquals(listOf("photos", "files", "shared", "backup"), tabs.map { it.jsonPrimitive.content })
+        assertEquals(listOf("photos", "files", "shared", "backup", "music"), tabs.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun withMusicBackupLeavesTheBarButStaysReachable() = runTest {
+        val selected = mutableListOf<AppTab>()
+        val shell = ShellLsDo(AppTab.Photos, listOf(AppTab.Photos, AppTab.Files, AppTab.Shared, AppTab.Music)) { selected += it }
+        val registry = LsDoRegistry(settle = 10.milliseconds)
+        registry.register("app", shell)
+        assertEquals(listOf(AppTab.Photos, AppTab.Files, AppTab.Shared, AppTab.Music), shell.state.value.tabs)
+        registry.perform("app", Json.parseToJsonElement("""{"type":"go_to","tab":"backup"}"""))
+        assertEquals(listOf(AppTab.Backup), selected)
+    }
+
+    @Test
+    fun withoutMusicThereIsNoMusicSection() = runTest {
+        val registry = LsDoRegistry(settle = 10.milliseconds)
+        registry.register("app", ShellLsDo(AppTab.Photos) {})
+        val refused = registry.perform("app", Json.parseToJsonElement("""{"type":"go_to","tab":"music"}"""))
+        assertEquals("There is no Music section on this phone.", refused.message)
     }
 }

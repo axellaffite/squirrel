@@ -1,6 +1,7 @@
 package app.squirrel.android
 
 import android.app.Application
+import app.squirrel.android.music.AndroidMusic
 import app.squirrel.android.notify.AndroidNotificationPoster
 import app.squirrel.android.sync.AndroidBackup
 import app.squirrel.android.sync.AppBackupRunner
@@ -16,7 +17,10 @@ class SquirrelApp : Application(), BackupHost {
     val backup: AndroidBackup by lazy { AndroidBackup(this) }
 
     /** One graph per process, shared by the activity and the workers. */
-    val graph: AppGraph by lazy { AndroidGraph.create(this, backup, scope) }
+    val graph: AppGraph by lazy { AndroidGraph.create(this, backup, music, scope) }
+
+    /** The music player, caches and downloads (one per process; the service and the UI share them). */
+    val music: AndroidMusic by lazy { AndroidMusic(this, api = { graph.api }, store = { graph.musicStore }) }
 
     override val backupRunner: BackupRunner by lazy { AppBackupRunner(graph, backup, scope, AndroidNotificationPoster(this)) }
 

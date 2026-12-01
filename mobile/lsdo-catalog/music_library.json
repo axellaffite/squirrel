@@ -1,0 +1,279 @@
+{
+    "name": "music_library",
+    "description": "One full list of the music library (albums, artists, tracks or playlists): page, sort, play a track, new playlist. Offline: the downloads. Reached by: app go_to music, then music_nav show <section>.",
+    "actions": [
+        {
+            "name": "more",
+            "description": "Load the next page, as scrolling to the end does",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "new_playlist",
+            "description": "Playlists: create an empty playlist",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            }
+        },
+        {
+            "name": "play_track",
+            "description": "Tracks: play from this track, the list after it",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "refresh",
+            "description": "Reload from the start",
+            "params": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "sort",
+            "description": "Albums and tracks: by title or most recently added",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "by": {
+                        "type": "string",
+                        "enum": [
+                            "title",
+                            "recent"
+                        ]
+                    }
+                },
+                "required": [
+                    "by"
+                ]
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "section": {
+                "type": "string",
+                "description": "albums, artists, tracks or playlists"
+            },
+            "sort": {
+                "type": "string",
+                "enum": [
+                    "title",
+                    "recent"
+                ],
+                "description": "title, or recent (newest added first); albums and tracks only"
+            },
+            "albums": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What music_nav open_album takes"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "year": {
+                            "type": "integer",
+                            "nullable": true
+                        },
+                        "mine": {
+                            "type": "boolean",
+                            "description": "In your own library (false: shared with you, read-only)"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "artist"
+                    ]
+                }
+            },
+            "artists": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What music_nav open_artist takes"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "albums": {
+                            "type": "integer"
+                        },
+                        "tracks": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "name",
+                        "albums",
+                        "tracks"
+                    ]
+                }
+            },
+            "tracks": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "The track (file node) id: what play_track and the track actions take"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "album": {
+                            "type": "string"
+                        },
+                        "duration": {
+                            "type": "string",
+                            "description": "m:ss"
+                        },
+                        "favourite": {
+                            "type": "boolean"
+                        },
+                        "playing": {
+                            "type": "boolean",
+                            "description": "The track playing now"
+                        },
+                        "itemId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "A playlist item id (remove takes it); null outside playlists"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "artist",
+                        "album",
+                        "duration"
+                    ]
+                }
+            },
+            "playlists": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What music_nav open_playlist takes"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "tracks": {
+                            "type": "integer"
+                        },
+                        "mine": {
+                            "type": "boolean",
+                            "description": "Yours (false: shared with you, read-only)"
+                        },
+                        "sharedBy": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Who shared it, when not yours"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "name",
+                        "tracks"
+                    ]
+                }
+            },
+            "downloaded": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "kind": {
+                            "type": "string",
+                            "description": "album or playlist"
+                        },
+                        "id": {
+                            "type": "string"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "done": {
+                            "type": "integer",
+                            "description": "Tracks on the phone"
+                        },
+                        "tracks": {
+                            "type": "integer",
+                            "description": "Tracks it keeps"
+                        },
+                        "wifiOnly": {
+                            "type": "boolean",
+                            "description": "Downloads only on Wi-Fi"
+                        }
+                    },
+                    "required": [
+                        "kind",
+                        "id",
+                        "title",
+                        "done",
+                        "tracks",
+                        "wifiOnly"
+                    ]
+                },
+                "description": "Offline: the albums or playlists downloaded to this phone"
+            },
+            "hasMore": {
+                "type": "boolean",
+                "description": "More to load (more)"
+            },
+            "offline": {
+                "type": "boolean"
+            },
+            "loading": {
+                "type": "boolean"
+            },
+            "error": {
+                "type": "string",
+                "nullable": true
+            }
+        },
+        "required": [
+            "section",
+            "sort"
+        ]
+    }
+}

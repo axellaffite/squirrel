@@ -1,0 +1,138 @@
+-- Albums and playlists kept on the phone: the pin, its tracks in order, one download per track
+-- (a track two pins keep is stored once). Forgotten at sign-out with the plays not sent yet.
+CREATE TABLE music_pin (
+    kind TEXT NOT NULL,                  -- 'album' | 'playlist'
+    id TEXT NOT NULL,
+    wifi_only INTEGER NOT NULL DEFAULT 1,
+    title TEXT NOT NULL,
+    subtitle TEXT,
+    cover_ids TEXT NOT NULL DEFAULT '',  -- up to four track ids, comma-separated
+    pinned_at INTEGER NOT NULL,          -- epoch ms
+    PRIMARY KEY (kind, id)
+);
+
+CREATE TABLE music_pin_track (
+    kind TEXT NOT NULL,
+    pin_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    node_id TEXT NOT NULL,
+    PRIMARY KEY (kind, pin_id, position)
+);
+
+-- One per track kept: what the player needs offline (the server's TrackDto, minus what changes).
+CREATE TABLE music_download (
+    node_id TEXT NOT NULL PRIMARY KEY,
+    content_version TEXT NOT NULL,       -- the cache key: a new version is downloaded again
+    state TEXT NOT NULL DEFAULT 'queued', -- queued | downloading | waiting_wifi | done | failed
+    bytes INTEGER NOT NULL DEFAULT 0,
+    size INTEGER NOT NULL DEFAULT 0,
+    wifi_only INTEGER NOT NULL DEFAULT 1,
+    title TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    artist_id TEXT NOT NULL,
+    album TEXT NOT NULL,
+    album_id TEXT NOT NULL,
+    album_artist TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    track_no INTEGER,
+    disc_no INTEGER,
+    has_cover INTEGER NOT NULL DEFAULT 0,
+    mime TEXT,
+    mine INTEGER NOT NULL DEFAULT 1
+);
+
+-- Plays recorded while the server could not be told (offline), sent in batches later.
+CREATE TABLE music_play_pending (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    track_id TEXT NOT NULL,
+    played_at INTEGER NOT NULL           -- epoch ms
+);
+
+pins:
+SELECT * FROM music_pin ORDER BY pinned_at DESC;
+
+pin:
+SELECT * FROM music_pin WHERE kind = ? AND id = ?;
+
+-- A pin made again keeps nothing of the old one (no UPSERT before SQLite 3.24).
+putPin:
+INSERT OR REPLACE INTO music_pin (kind, id, wifi_only, title, subtitle, cover_ids, pinned_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+describePin:
+UPDATE music_pin SET title = :title, subtitle = :subtitle, cover_ids = :coverIds WHERE kind = :kind AND id = :id;
+
+deletePin:
+DELETE FROM music_pin WHERE kind = ? AND id = ?;
+
+pinTracks:
+SELECT * FROM music_pin_track ORDER BY kind, pin_id, position;
+
+trackIdsOfPin:
+SELECT node_id FROM music_pin_track WHERE kind = ? AND pin_id = ? ORDER BY position;
+
+insertPinTrack:
+INSERT OR REPLACE INTO music_pin_track (kind, pin_id, position, node_id) VALUES (?, ?, ?, ?);
+
+deletePinTracks:
+DELETE FROM music_pin_track WHERE kind = ? AND pin_id = ?;
+
+-- A pin's tracks as the player needs them, in its order (only those already downloaded with [done]).
+tracksOfPin:
+SELECT d.* FROM music_pin_track t JOIN music_download d ON d.node_id = t.node_id
+WHERE t.kind = :kind AND t.pin_id = :pinId AND (:doneOnly = 0 OR d.state = 'done')
+ORDER BY t.position;
+
+downloads:
+SELECT * FROM music_download;
+
+download:
+SELECT * FROM music_download WHERE node_id = ?;
+
+doneDownloads:
+SELECT * FROM music_download WHERE state = 'done' ORDER BY album_artist, album, disc_no, track_no, title;
+
+insertDownload:
+INSERT OR REPLACE INTO music_download (
+    node_id, content_version, state, bytes, size, wifi_only, title, artist, artist_id, album, album_id,
+    album_artist, duration_ms, track_no, disc_no, has_cover, mime, mine
+) VALUES (?, ?, 'queued', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+describeDownload:
+UPDATE music_download SET
+    title = :title, artist = :artist, artist_id = :artistId, album = :album, album_id = :albumId,
+    album_artist = :albumArtist, track_no = :trackNo, disc_no = :discNo, has_cover = :hasCover, mine = :mine
+WHERE node_id = :nodeId;
+
+setDownloadWifi:
+UPDATE music_download SET wifi_only = ? WHERE node_id = ?;
+
+setDownloadState:
+UPDATE music_download SET state = ?, bytes = ? WHERE node_id = ?;
+
+deleteDownload:
+DELETE FROM music_download WHERE node_id = ?;
+
+addPlay:
+INSERT INTO music_play_pending (track_id, played_at) VALUES (?, ?);
+
+oldestPlays:
+SELECT * FROM music_play_pending ORDER BY id LIMIT ?;
+
+deletePlays:
+DELETE FROM music_play_pending WHERE id IN ?;
+
+countPlays:
+SELECT COUNT(*) FROM music_play_pending;
+
+clearPins:
+DELETE FROM music_pin;
+
+clearPinTracks:
+DELETE FROM music_pin_track;
+
+clearDownloads:
+DELETE FROM music_download;
+
+clearPlays:
+DELETE FROM music_play_pending;

@@ -41,6 +41,7 @@ import app.squirrel.ui.sharing.Outcome
 import app.squirrel.ui.shell.NameSheet
 import app.squirrel.ui.shell.Navigator
 import app.squirrel.ui.shell.PageHeader
+import app.squirrel.ui.backup.BackupLine
 import app.squirrel.ui.shell.SystemBack
 import app.squirrel.ui.viewer.ViewerHost
 import app.squirrel.ui.viewer.ViewerRequest
@@ -139,6 +140,8 @@ private fun PhotosHome(graph: AppGraph, nav: Navigator<PhotosRoute>, mode: Photo
                 if (mode == PhotosMode.Albums) IconButton(SquirrelIcon.Plus, label = "New album", onClick = { choosing = true })
                 IconButton(SquirrelIcon.Search, label = "Search photos", onClick = { nav.push(PhotosRoute.Search) })
             })
+            // Backup left the bottom bar for Music: its status shows here, a tap opens it.
+            if (graph.music != null && graph.backup != null) BackupLine(graph)
             SegmentedControl(PhotosMode.entries.map { it.label }, mode.ordinal, onSelect = { onMode(PhotosMode.entries[it]) })
             notice?.let { Alert(it, tone = AlertTone.Success) }
             when (mode) {

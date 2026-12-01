@@ -180,6 +180,14 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "section": {
+                        "type": "string",
+                        "enum": [
+                            "music",
+                            "unknown_default_open_api"
+                        ],
+                        "nullable": true
+                    },
                     "thumbnail": {
                         "type": "object",
                         "properties": {
@@ -290,6 +298,14 @@
                             "type": "string",
                             "nullable": true
                         },
+                        "section": {
+                            "type": "string",
+                            "enum": [
+                                "music",
+                                "unknown_default_open_api"
+                            ],
+                            "nullable": true
+                        },
                         "thumbnail": {
                             "type": "object",
                             "properties": {
@@ -376,6 +392,14 @@
                     },
                     "parent_id": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "section": {
+                        "type": "string",
+                        "enum": [
+                            "music",
+                            "unknown_default_open_api"
+                        ],
                         "nullable": true
                     },
                     "thumbnail": {

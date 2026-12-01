@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto shows Squirrel as a media app (the browse tree of SquirrelMusicService). -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

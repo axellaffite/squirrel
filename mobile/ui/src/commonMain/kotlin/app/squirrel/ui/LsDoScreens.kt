@@ -14,6 +14,20 @@ import app.squirrel.ui.files.FilesNavState
 import app.squirrel.ui.files.FilesState
 import app.squirrel.ui.files.UploadsIntent
 import app.squirrel.ui.files.UploadsState
+import app.squirrel.ui.music.ArtistIntent
+import app.squirrel.ui.music.ArtistView
+import app.squirrel.ui.music.CollectionIntent
+import app.squirrel.ui.music.CollectionView
+import app.squirrel.ui.music.LibraryIntent
+import app.squirrel.ui.music.LibraryView
+import app.squirrel.ui.music.MusicHomeIntent
+import app.squirrel.ui.music.MusicHomeView
+import app.squirrel.ui.music.MusicNavIntent
+import app.squirrel.ui.music.MusicNavState
+import app.squirrel.ui.music.MusicSearchIntent
+import app.squirrel.ui.music.MusicSearchView
+import app.squirrel.ui.music.PlayerIntent
+import app.squirrel.ui.music.PlayerView
 import app.squirrel.ui.notifications.NotificationsIntent
 import app.squirrel.ui.notifications.NotificationsView
 import app.squirrel.ui.photos.AlbumIntent
@@ -61,7 +75,7 @@ private fun entry(name: String, description: String, spec: LsDoSpec<*, *>) = LsD
 val LsDoScreens: List<LsDoEntry> = listOf(
     LsDoEntry(
         "app",
-        "The shell once signed in: the bottom bar's sections (photos, files, shared, backup). Always shown after sign-in.",
+        "The shell once signed in: the bottom bar's sections (photos, files, shared, and music where the phone plays music, else backup; backup then opens from the account menu, and go_to backup still shows it). Always shown after sign-in.",
         lsdoSpec<AppState, AppIntent>(),
     ),
     LsDoEntry(
@@ -93,7 +107,15 @@ val LsDoScreens: List<LsDoEntry> = listOf(
     entry("blurred", "Your photos the blur filter hides (shown blurred everywhere, never loaded): show them all or blur them again (the timeline's Show blurred / Blur again), show one (the viewer's Show), refresh. Always shown after sign-in.", lsdoSpec<BlurredView, BlurredIntent>()),
     entry("explore", "People, places, tags and cameras: open a card (a filtered timeline), see all of a section. Reached by: app go_to photos, then photos show explore.", lsdoSpec<ExploreView, ExploreIntent>()),
     entry("photo_search", "Photo search: text, filter, order, open a result. Reached by: app go_to photos, then photos search.", lsdoSpec<PhotoSearchView, PhotoSearchIntent>()),
-    entry("backup", "Backup status, progress, counts and failures: back up now, retry failures, open settings. Needs photo access (else only refresh). Reached by: app go_to backup.", lsdoSpec<BackupView, BackupIntent>()),
+    entry("backup", "Backup status, progress, counts and failures: back up now, retry failures, open settings. Needs photo access (else only refresh). Reached by: app go_to backup (the account menu's Backup where the bar has Music).", lsdoSpec<BackupView, BackupIntent>()),
     entry("backup_settings", "Backup settings: the four toggles and this phone's name; back returns to backup. Reached by: backup open_settings.", lsdoSpec<BackupSettingsView, BackupSettingsIntent>()),
+    entry("music_nav", "The Music section's pages: the home page (its rows, or a full list: show albums/artists/tracks/playlists), an album, artist or playlist (open_* by id), search, back. Android only. Reached by: app go_to music.", lsdoSpec<MusicNavState, MusicNavIntent>()),
+    entry("music_home", "Music home rows: recently played and added, favourites, shared with you, playlists, downloaded; liked tracks to play. Offline (server out of reach): only what is downloaded. Reached by: app go_to music (section home).", lsdoSpec<MusicHomeView, MusicHomeIntent>()),
+    entry("music_library", "One full list of the music library (albums, artists, tracks or playlists): page, sort, play a track, new playlist. Offline: the downloads. Reached by: app go_to music, then music_nav show <section>.", lsdoSpec<LibraryView, LibraryIntent>()),
+    entry("music_album", "A music album's page: play or shuffle, like, track actions (play next, queue, add to playlist, like), download for offline (Wi-Fi only or not) with progress. Reached by: music_nav open_album <id>.", lsdoSpec<CollectionView, CollectionIntent>()),
+    entry("music_playlist", "A playlist's page: as an album, plus rename, delete and remove an item when it is yours (shared playlists are read-only). Reached by: music_nav open_playlist <id>.", lsdoSpec<CollectionView, CollectionIntent>()),
+    entry("music_artist", "An artist's albums (open one with music_nav open_album). Reached by: music_nav open_artist <id>.", lsdoSpec<ArtistView, ArtistIntent>()),
+    entry("music_search", "Music search (artists, albums, tracks; downloads only offline): search, play a track found. Reached by: app go_to music, then music_nav search.", lsdoSpec<MusicSearchView, MusicSearchIntent>()),
+    entry("player", "The music player: the mini player above the bottom bar and its Now playing sheet (open/close), play/pause, next, previous, seek, shuffle, repeat, the queue. Its actions apply once something plays. Always shown after sign-in on Android.", lsdoSpec<PlayerView, PlayerIntent>()),
     entry("album_picker", "Which albums (iOS) or folders (Android) are backed up: open the sheet, toggle, select all. Reached by: app go_to backup (also on backup_settings).", lsdoSpec<AlbumPickerView, AlbumPickerIntent>()),
 )

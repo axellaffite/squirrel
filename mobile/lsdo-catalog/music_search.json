@@ -1,0 +1,162 @@
+{
+    "name": "music_search",
+    "description": "Music search (artists, albums, tracks; downloads only offline): search, play a track found. Reached by: app go_to music, then music_nav search.",
+    "actions": [
+        {
+            "name": "play_track",
+            "description": "Play a track found, the other tracks found after it",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "name": "search",
+            "description": "Type a query and search (artists, albums, tracks; 3 characters at least)",
+            "params": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "query"
+                ]
+            }
+        }
+    ],
+    "state": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string"
+            },
+            "searched": {
+                "type": "string",
+                "nullable": true,
+                "description": "The query the results are for; null before 3 characters"
+            },
+            "artists": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What music_nav open_artist takes"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "albums": {
+                            "type": "integer"
+                        },
+                        "tracks": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "name",
+                        "albums",
+                        "tracks"
+                    ]
+                }
+            },
+            "albums": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What music_nav open_album takes"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "year": {
+                            "type": "integer",
+                            "nullable": true
+                        },
+                        "mine": {
+                            "type": "boolean",
+                            "description": "In your own library (false: shared with you, read-only)"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "artist"
+                    ]
+                }
+            },
+            "tracks": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "The track (file node) id: what play_track and the track actions take"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "artist": {
+                            "type": "string"
+                        },
+                        "album": {
+                            "type": "string"
+                        },
+                        "duration": {
+                            "type": "string",
+                            "description": "m:ss"
+                        },
+                        "favourite": {
+                            "type": "boolean"
+                        },
+                        "playing": {
+                            "type": "boolean",
+                            "description": "The track playing now"
+                        },
+                        "itemId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "A playlist item id (remove takes it); null outside playlists"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title",
+                        "artist",
+                        "album",
+                        "duration"
+                    ]
+                }
+            },
+            "offline": {
+                "type": "boolean",
+                "description": "Offline: only downloaded tracks are searched"
+            },
+            "loading": {
+                "type": "boolean"
+            },
+            "error": {
+                "type": "string",
+                "nullable": true
+            }
+        }
+    }
+}

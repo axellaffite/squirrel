@@ -1,6 +1,6 @@
 {
     "name": "backup",
-    "description": "Backup status, progress, counts and failures: back up now, retry failures, open settings. Needs photo access (else only refresh). Reached by: app go_to backup.",
+    "description": "Backup status, progress, counts and failures: back up now, retry failures, open settings. Needs photo access (else only refresh). Reached by: app go_to backup (the account menu's Backup where the bar has Music).",
     "actions": [
         {
             "name": "back_up_now",

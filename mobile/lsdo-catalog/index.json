@@ -2,7 +2,7 @@
     "screens": [
         {
             "name": "app",
-            "description": "The shell once signed in: the bottom bar's sections (photos, files, shared, backup). Always shown after sign-in.",
+            "description": "The shell once signed in: the bottom bar's sections (photos, files, shared, and music where the phone plays music, else backup; backup then opens from the account menu, and go_to backup still shows it). Always shown after sign-in.",
             "actions": [
                 "go_to"
             ]
@@ -267,7 +267,7 @@
         },
         {
             "name": "backup",
-            "description": "Backup status, progress, counts and failures: back up now, retry failures, open settings. Needs photo access (else only refresh). Reached by: app go_to backup.",
+            "description": "Backup status, progress, counts and failures: back up now, retry failures, open settings. Needs photo access (else only refresh). Reached by: app go_to backup (the account menu's Backup where the bar has Music).",
             "actions": [
                 "back_up_now",
                 "hide_failures",
@@ -287,6 +287,105 @@
                 "set_charging_only",
                 "set_include_videos",
                 "set_wifi_only"
+            ]
+        },
+        {
+            "name": "music_nav",
+            "description": "The Music section's pages: the home page (its rows, or a full list: show albums/artists/tracks/playlists), an album, artist or playlist (open_* by id), search, back. Android only. Reached by: app go_to music.",
+            "actions": [
+                "back",
+                "open_album",
+                "open_artist",
+                "open_playlist",
+                "search",
+                "show"
+            ]
+        },
+        {
+            "name": "music_home",
+            "description": "Music home rows: recently played and added, favourites, shared with you, playlists, downloaded; liked tracks to play. Offline (server out of reach): only what is downloaded. Reached by: app go_to music (section home).",
+            "actions": [
+                "new_playlist",
+                "play_track",
+                "refresh"
+            ]
+        },
+        {
+            "name": "music_library",
+            "description": "One full list of the music library (albums, artists, tracks or playlists): page, sort, play a track, new playlist. Offline: the downloads. Reached by: app go_to music, then music_nav show <section>.",
+            "actions": [
+                "more",
+                "new_playlist",
+                "play_track",
+                "refresh",
+                "sort"
+            ]
+        },
+        {
+            "name": "music_album",
+            "description": "A music album's page: play or shuffle, like, track actions (play next, queue, add to playlist, like), download for offline (Wi-Fi only or not) with progress. Reached by: music_nav open_album <id>.",
+            "actions": [
+                "add_to_playlist",
+                "add_to_queue",
+                "delete",
+                "download",
+                "like",
+                "like_track",
+                "play",
+                "play_next",
+                "refresh",
+                "remove",
+                "remove_download",
+                "rename"
+            ]
+        },
+        {
+            "name": "music_playlist",
+            "description": "A playlist's page: as an album, plus rename, delete and remove an item when it is yours (shared playlists are read-only). Reached by: music_nav open_playlist <id>.",
+            "actions": [
+                "add_to_playlist",
+                "add_to_queue",
+                "delete",
+                "download",
+                "like",
+                "like_track",
+                "play",
+                "play_next",
+                "refresh",
+                "remove",
+                "remove_download",
+                "rename"
+            ]
+        },
+        {
+            "name": "music_artist",
+            "description": "An artist's albums (open one with music_nav open_album). Reached by: music_nav open_artist <id>.",
+            "actions": [
+                "refresh"
+            ]
+        },
+        {
+            "name": "music_search",
+            "description": "Music search (artists, albums, tracks; downloads only offline): search, play a track found. Reached by: app go_to music, then music_nav search.",
+            "actions": [
+                "play_track",
+                "search"
+            ]
+        },
+        {
+            "name": "player",
+            "description": "The music player: the mini player above the bottom bar and its Now playing sheet (open/close), play/pause, next, previous, seek, shuffle, repeat, the queue. Its actions apply once something plays. Always shown after sign-in on Android.",
+            "actions": [
+                "clear",
+                "close",
+                "next",
+                "open",
+                "previous",
+                "repeat",
+                "seek",
+                "shuffle",
+                "skip_to",
+                "toggle"
             ]
         },
         {

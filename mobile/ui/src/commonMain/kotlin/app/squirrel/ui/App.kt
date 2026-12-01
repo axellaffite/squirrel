@@ -36,6 +36,12 @@ import app.squirrel.ui.backup.PhotoAccessActions
 import app.squirrel.ui.shell.AppTab
 import app.squirrel.ui.shell.Shell
 import app.squirrel.ui.signin.SignInFlow
+import app.squirrel.ui.music.LocalCoverUrl
+import app.squirrel.ui.music.MusicPlayerHost
+import app.squirrel.ui.music.MusicTab
+import app.squirrel.ui.music.Playback
+import app.squirrel.ui.photos.LocalMiniPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The app's root composable, shared by Android and iOS. */
 @Composable
@@ -72,7 +78,11 @@ fun App(
                             val photosNav = viewModel(key = "nav-photos") { Navigator<PhotosRoute>(PhotosRoute.Home) }
                             // Under the full-screen layer, the shell is hidden from assistive tech.
                             val covered = overlay.content != null
+                            val music = graph.music
+                            val playback by (music?.playback ?: remember { MutableStateFlow(Playback()) }).collectAsStateWithLifecycle()
+                            val coverUrl = remember(images) { graph.api?.let { api -> { id: String, preview: Boolean -> api.coverUrl(id, preview) } } }
                             Box(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)) {
+                                CompositionLocalProvider(LocalCoverUrl provides coverUrl, LocalMiniPlayer provides (playback.current != null)) {
                                 Shell(
                                     current.account,
                                     onSignOut = graph::signOut,
@@ -82,9 +92,12 @@ fun App(
                                     photos = { PhotosTab(graph) },
                                     files = { FilesTab(graph) },
                                     shared = { SharedTab(graph) },
+                                    music = music?.let { { MusicTab(graph) } },
+                                    overBar = { modifier -> if (music != null) MusicPlayerHost(music, modifier) },
                                     topActions = { select -> NotificationsBell(graph, notifications, select) },
                                     addMenu = { select -> addMenu(graph) { select(AppTab.Files) } },
                                 )
+                                }
                             }
                             overlay.Layer()
                         }

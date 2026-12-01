@@ -131,6 +131,37 @@ With a phone in developer mode (Settings › About phone, tap the build number s
   for home and VPN addresses (private ranges, Tailscale, `.local`/`.lan`/`.home.arpa`, loopback); any
   other server needs HTTPS. The server must listen on that interface (`SQUIRREL_BIND=0.0.0.0:8080`).
 
+## Music and Android Auto (Android)
+
+The Music tab plays through `SquirrelMusicService` (media3 `MediaLibraryService`); the app, the
+media notification and Android Auto are controllers of the same session, so they share one queue.
+Streams use the device token (own server only) and a 512 MB cache keyed by the track's content
+version; albums and playlists downloaded for offline listening live in a separate, never-evicted
+cache (`filesDir/music-downloads`), Wi-Fi only per download if chosen. Everything goes at sign-out.
+
+**Android Auto with a sideloaded build.** Android Auto lists only apps from Play until told
+otherwise:
+
+1. On the phone, open Android Auto's settings (Settings › Connected devices › Connection
+   preferences › Android Auto), scroll to "Version" and tap it ten times: developer mode is on.
+2. In the menu (⋮) › Developer settings, enable **Unknown sources**.
+3. Sign in to Squirrel and play something once; Squirrel then shows in the car's media apps.
+
+**Testing without a car: the Desktop Head Unit (DHU).** Install it from the SDK Manager (SDK Tools ›
+"Android Auto Desktop Head Unit Emulator"), then:
+
+    # phone: Android Auto › ⋮ › Start head unit server (developer mode, above)
+    adb forward tcp:5277 tcp:5277
+    $ANDROID_HOME/extras/google/auto/desktop-head-unit
+
+Check: Squirrel in the media apps; Home, Playlists, Library (Artists → albums → tracks; Albums) and
+Downloaded browse, albums as a grid and tracks as a list, with covers; search (the magnifier) finds
+artists, albums and tracks; a track plays its album from it; the DHU's voice ("play Discovery on
+Squirrel", type `mic play Discovery` in the DHU console) plays it; with the server out of reach
+(Tailscale off) the pages show what is downloaded. Covers come from
+`content://app.squirrel.android.artwork/<track id>`, which answers only this app and the media
+controllers connected to the session (the car app, the system).
+
 ## iOS: run on the simulator
 
     open iosApp/iosApp.xcodeproj           # scheme iosApp, any iPhone simulator, Run
