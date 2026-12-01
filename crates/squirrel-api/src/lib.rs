@@ -80,7 +80,7 @@ const CHUNK_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "Squirrel API", version = "0.1.0"),
+    info(title = "Squirrel API", version = "0.2.0"),
     tags(
         (name = "system"), (name = "setup"), (name = "auth"), (name = "invitations"),
         (name = "admin"), (name = "files"), (name = "uploads"), (name = "trash"),
