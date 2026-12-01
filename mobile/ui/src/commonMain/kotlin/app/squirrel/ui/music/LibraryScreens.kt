@@ -50,7 +50,6 @@ fun LibraryList(vm: LibraryViewModel, playingId: String?, open: MusicOpen) {
     val state by vm.state.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<MusicTrack?>(null) }
     var naming by remember { mutableStateOf(false) }
-    val full = GridItemSpan(Int.MAX_VALUE)
     PullToRefresh(state.loading, vm::refresh) {
         LazyVerticalGrid(
             columns = if (vm.section == LibrarySection.Albums || vm.section == LibrarySection.Playlists) GridCells.Adaptive(Tokens.musicTileMin) else GridCells.Fixed(1),
@@ -59,7 +58,7 @@ fun LibraryList(vm: LibraryViewModel, playingId: String?, open: MusicOpen) {
             contentPadding = PaddingValues(bottom = RailClearance),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "head", span = { full }) { LibraryHead(vm, state, onNew = { naming = true }) }
+            item(key = "head", span = { GridItemSpan(maxLineSpan) }) { LibraryHead(vm, state, onNew = { naming = true }) }
             if (state.offline) offlineItems(vm, state, playingId, open, onMore = { menu = it }) else onlineItems(vm, state, playingId, open, onMore = { menu = it })
         }
     }
@@ -123,7 +122,7 @@ private fun LazyGridScope.onlineItems(vm: LibraryViewModel, state: LibraryState,
         }
     }
     if (state.loaded && state.albums.isEmpty() && state.artists.isEmpty() && state.tracks.isEmpty() && state.playlists.isEmpty()) {
-        item(key = "empty", span = { GridItemSpan(Int.MAX_VALUE) }) {
+        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
             EmptyState(SquirrelIcon.Music, "Nothing here yet", if (vm.section == LibrarySection.Playlists) "Make a playlist, then add tracks to it." else "Upload music from the web.")
         }
     }
@@ -145,7 +144,7 @@ private fun LazyGridScope.offlineItems(
         }
         LibrarySection.Artists -> Unit
     }
-    if (state.pins.isEmpty() && state.tracks.isEmpty()) item(key = "nothing", span = { GridItemSpan(Int.MAX_VALUE) }) {
+    if (state.pins.isEmpty() && state.tracks.isEmpty()) item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
         EmptyState(SquirrelIcon.Download, "Nothing downloaded", "Download albums and playlists to listen without a connection.")
     }
 }

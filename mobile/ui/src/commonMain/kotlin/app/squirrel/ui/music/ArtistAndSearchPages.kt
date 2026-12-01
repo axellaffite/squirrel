@@ -54,10 +54,9 @@ fun ArtistPage(vm: ArtistViewModel, onBack: () -> Unit, open: MusicOpen) {
             verticalArrangement = Arrangement.spacedBy(Tokens.space4),
             contentPadding = PaddingValues(bottom = RailClearance),
         ) {
-            val full = GridItemSpan(Int.MAX_VALUE)
-            if (state.offline) item(span = { full }) { Alert(OFFLINE_TEXT, actions = { Button("Try again", onClick = vm::refresh, variant = ButtonVariant.Quiet, size = ButtonSize.Sm) }) }
-            state.error?.let { item(span = { full }) { Alert(it, tone = AlertTone.Error) } }
-            if (state.detail == null && state.loading) item(span = { full }) { Loading() }
+            if (state.offline) item(span = { GridItemSpan(maxLineSpan) }) { Alert(OFFLINE_TEXT, actions = { Button("Try again", onClick = vm::refresh, variant = ButtonVariant.Quiet, size = ButtonSize.Sm) }) }
+            state.error?.let { item(span = { GridItemSpan(maxLineSpan) }) { Alert(it, tone = AlertTone.Error) } }
+            if (state.detail == null && state.loading) item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
             items(state.detail?.albums.orEmpty(), key = { it.id }) { album ->
                 MusicTile(album.title, album.year?.toString() ?: tracksSummary(album.trackCount, album.durationMs), onClick = { open.album(album.id, album.title) }) {
                     Cover(album.coverId, it)

@@ -1,6 +1,8 @@
 package app.squirrel.ui.music
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -54,7 +56,19 @@ fun MusicTab(graph: AppGraph) {
             PageHeader("Music", actions = {
                 IconButton(SquirrelIcon.Search, label = "Search music", onClick = { nav.push(MusicRoute.Search) })
             })
-            Tabs(MusicSection.entries.map { TabItem(it.label) }, section.ordinal, onSelect = { sectionName = MusicSection.entries[it].name })
+            // Five tabs are wider than a phone: the row scrolls instead of squeezing the last one,
+            // and follows the chosen tab towards whichever end it is nearer.
+            val tabsScroll = rememberScrollState()
+            LaunchedEffect(section) {
+                val last = MusicSection.entries.lastIndex
+                tabsScroll.animateScrollTo(tabsScroll.maxValue * section.ordinal / last)
+            }
+            Tabs(
+                MusicSection.entries.map { TabItem(it.label) },
+                section.ordinal,
+                onSelect = { sectionName = MusicSection.entries[it].name },
+                modifier = Modifier.horizontalScroll(tabsScroll),
+            )
             val library = section.library
             if (library == null) {
                 val vm = viewModel(key = "music-home") { MusicHomeViewModel(deps) }
