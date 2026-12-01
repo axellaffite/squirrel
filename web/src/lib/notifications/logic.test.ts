@@ -57,6 +57,11 @@ describe('notificationHref', () => {
 		expect(notificationHref({ ...base, subject: { ...base.subject, kind: 'album', id: 'a1' } })).toBe('/photos/albums/a1');
 	});
 
+	it('opens music albums and playlists in Music', () => {
+		expect(notificationHref({ ...base, subject: { ...base.subject, kind: 'music_album', id: 'm1' } })).toBe('/music/albums/m1');
+		expect(notificationHref({ ...base, subject: { ...base.subject, kind: 'playlist', id: 'p1' } })).toBe('/music/playlists/p1');
+	});
+
 	it('opens a file in its folder, else from the Shared page', () => {
 		const file = { ...base.subject, kind: 'file' as const, id: 'x1', folder_id: 'f9' };
 		expect(notificationHref({ ...base, subject: file })).toBe('/files/f9?open=x1');

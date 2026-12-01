@@ -5,8 +5,9 @@ export interface NavItem {
 	label: string;
 	icon: IconName;
 	/**
-	 * Sidebar only (from 1024 px). The phone bar keeps at most five items: there, Search is a
-	 * round button in the top row, Explore a tab of Photos and Invitations in the account menu.
+	 * Sidebar only (from 1024 px). The phone bar keeps at most five items: there, Home is the
+	 * wordmark in the top row, Search a round button beside it, Explore a tab of Photos and
+	 * Invitations in the account menu.
 	 */
 	sidebarOnly?: boolean;
 	/** The sidebar section the item sits in (MASTER.md › "Sidebar item"). */
@@ -30,8 +31,9 @@ const GROUP_LABELS: Record<NavGroupKey, string | null> = { library: 'Library', s
 /** The rail's items, in order. Invitations only for users allowed to invite. */
 export function navItems(canInvite: boolean): NavItem[] {
 	return [
-		{ href: '/', label: 'Home', icon: 'home', group: 'library' },
+		{ href: '/', label: 'Home', icon: 'home', sidebarOnly: true, group: 'library' },
 		{ href: '/photos', label: 'Photos', icon: 'images', group: 'library' },
+		{ href: '/music', label: 'Music', icon: 'music', group: 'library' },
 		{ href: '/search', label: 'Search', icon: 'search', sidebarOnly: true, group: 'library' },
 		{ href: '/explore', label: 'Explore', icon: 'sparkles', sidebarOnly: true, group: 'library' },
 		{ href: '/files', label: 'Files', icon: 'folder', group: 'library' },

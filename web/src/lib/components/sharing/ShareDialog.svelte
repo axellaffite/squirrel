@@ -9,21 +9,21 @@
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
-	import { deleteShare, listFriends, listShares, shareWith, type Friend, type Permission, type Share, type Subject } from '#lib/sharing/api.ts';
+	import { deleteShare, isMusicSubject, listFriends, listShares, shareWith, type Friend, type Permission, type Share, type ShareSubject } from '#lib/sharing/api.ts';
 	import { pickableFriends } from '#lib/sharing/friends.ts';
 	import { removeById, upsertShare } from '#lib/sharing/logic.ts';
 
 	interface Props {
-		subject: Subject;
-		/** The folder, file or album name, for the title. */
+		subject: ShareSubject;
+		/** The folder, file, album or playlist name, for the title. */
 		name: string;
-		/** Only "Read" can be given (a dynamic album: its photos come from rules). */
+		/** Only "Read" can be given (a dynamic album: its photos come from rules). Always for music. */
 		readOnly?: boolean;
 		/** Runs once the dialog closed, however it closed. */
 		onClose: () => void;
 	}
 
-	let { subject, name, readOnly = false, onClose }: Props = $props();
+	let { subject, name, readOnly: readOnlyProp = false, onClose }: Props = $props();
 
 	const PERMISSIONS = [
 		{ value: 'read', label: 'Read' },
@@ -31,6 +31,8 @@
 	] as const;
 
 	const target = untrack(() => subject);
+	const music = isMusicSubject(target);
+	const readOnly = $derived(readOnlyProp || music);
 	let open = $state(true);
 	let shares: Share[] | null = $state(null);
 	/** Without friends (none, or they failed to load) the dialog works by username alone. */
@@ -101,7 +103,11 @@
 			/>
 			<div class="row">
 				{#if readOnly}
-					<p class="muted">People you share it with can view it. Its photos come from its rules, so nobody can add any.</p>
+					<p class="muted">
+						{music
+							? 'People you share it with can listen to it. Only you can change it.'
+							: 'People you share it with can view it. Its photos come from its rules, so nobody can add any.'}
+					</p>
 				{:else}
 					<SegmentedControl label="Permission" name={`permission-${uid}`} options={PERMISSIONS} value={permission} onchange={(value) => (permission = value)} />
 				{/if}
@@ -121,7 +127,7 @@
 				{/each}
 			</ul>
 		{/if}
-		<PublicLinksSection subject={target} />
+		{#if !isMusicSubject(target)}<PublicLinksSection subject={target} />{/if}
 	</div>
 </Dialog>
 

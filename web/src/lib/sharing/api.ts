@@ -14,8 +14,15 @@ export type Access = components['schemas']['AccessLevel'];
 export type Friend = components['schemas']['FriendDto'];
 export type FriendsPage = components['schemas']['FriendsPage'];
 
-/** What a share or a comment thread is about: one folder or file, or one album. */
+/** What a comment thread or a public link is about: one folder or file, or one photo album. */
 export type Subject = { node_id: string } | { album_id: string };
+
+/** What a share is about: a `Subject`, or a music album or playlist (shared for reading only). */
+export type ShareSubject = Subject | { music_album_id: string } | { playlist_id: string };
+
+/** Music is shared read-only, with no comments or public links. */
+export const isMusicSubject = (subject: ShareSubject): subject is { music_album_id: string } | { playlist_id: string } =>
+	'music_album_id' in subject || 'playlist_id' in subject;
 
 /** Comments fetched per page. */
 const COMMENT_PAGE = 50;
@@ -30,11 +37,11 @@ async function call<T>(request: Promise<{ data?: T; error?: unknown; response: R
 	}
 }
 
-export const listShares = (subject: Subject): Promise<Outcome<Share[]>> =>
+export const listShares = (subject: ShareSubject): Promise<Outcome<Share[]>> =>
 	call(api.GET('/api/shares', { params: { query: subject } }));
 
 /** Shares `subject` with `username`, or changes the permission of an existing share. */
-export const shareWith = (subject: Subject, username: string, permission: Permission): Promise<Outcome<Share>> =>
+export const shareWith = (subject: ShareSubject, username: string, permission: Permission): Promise<Outcome<Share>> =>
 	call(api.POST('/api/shares', { body: { ...subject, username, permission } }));
 
 /** The owner stops sharing, or the recipient leaves. */

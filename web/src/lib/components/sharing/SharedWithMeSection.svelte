@@ -1,10 +1,11 @@
 <script lang="ts">
 	import SharedAlbum from '#lib/components/sharing/SharedAlbum.svelte';
+	import SharedMusic from '#lib/components/sharing/SharedMusic.svelte';
 	import SharedNodeRow from '#lib/components/sharing/SharedNodeRow.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import type { FileNode } from '#lib/files/api.ts';
 	import type { SharedItem } from '#lib/sharing/api.ts';
-	import { splitShared } from '#lib/sharing/logic.ts';
+	import { memberName, splitShared } from '#lib/sharing/logic.ts';
 
 	interface Props {
 		/** `null` while loading. */
@@ -26,7 +27,7 @@
 	{#if items === null}
 		{#if !error}<p class="muted" aria-live="polite">Loading…</p>{/if}
 	{:else if items.length === 0}
-		<p class="muted">When someone shares a folder, a file or an album with you, it shows up here.</p>
+		<p class="muted">When someone shares a folder, a file, an album or a playlist with you, it shows up here.</p>
 	{:else}
 		{#if groups.nodes.length > 0}
 			<section class="group" aria-labelledby="shared-with-me-files">
@@ -48,6 +49,23 @@
 						{#if item.album}
 							<SharedAlbum {item} album={item.album} onLeave={() => onLeave(item)} />
 						{/if}
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#if groups.music.length > 0}
+			<section class="group" aria-labelledby="shared-with-me-music">
+				<h3 id="shared-with-me-music">Music</h3>
+				<ul class="music" aria-label="Music shared with me">
+					{#each groups.music as item (item.share_id)}
+						<SharedMusic
+							album={item.music_album}
+							playlist={item.playlist}
+							line={`From ${memberName(item.owner)}`}
+							actionLabel="Leave"
+							onAction={() => onLeave(item)}
+							testId="shared-music"
+						/>
 					{/each}
 				</ul>
 			</section>
@@ -98,6 +116,15 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.music {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--music-tile-min), 1fr));
+		gap: var(--space-4);
 		margin: 0;
 		padding: 0;
 		list-style: none;

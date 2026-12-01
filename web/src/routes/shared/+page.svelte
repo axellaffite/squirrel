@@ -13,11 +13,11 @@
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import { getNode, type FileNode } from '#lib/files/api.ts';
 	import { openRequest, withoutOpenRequest } from '#lib/notifications/logic.ts';
-	import { deleteShare, sharedByMe, sharedWithMe, type SharedByMe, type SharedItem, type Subject } from '#lib/sharing/api.ts';
+	import { deleteShare, sharedByMe, sharedWithMe, type SharedByMe, type SharedItem, type ShareSubject } from '#lib/sharing/api.ts';
 	import { memberName } from '#lib/sharing/logic.ts';
 
 	interface Managed {
-		subject: Subject;
+		subject: ShareSubject;
 		name: string;
 	}
 
@@ -52,7 +52,8 @@
 
 	const canEdit = (node: FileNode) =>
 		byMe?.some((item) => item.node?.id === node.id) || withMe?.find((item) => item.node?.id === node.id)?.permission === 'write';
-	const subjectName = (item: SharedItem) => item.node?.name ?? item.album?.name ?? '';
+	const subjectName = (item: SharedItem) =>
+		item.node?.name ?? item.album?.name ?? item.music_album?.title ?? item.playlist?.name ?? '';
 
 	async function loadWithMe() {
 		const result = await sharedWithMe();
@@ -88,6 +89,8 @@
 	function manage(item: SharedByMe) {
 		if (item.node) managing = { subject: { node_id: item.node.id }, name: item.node.name };
 		else if (item.album) managing = { subject: { album_id: item.album.id }, name: item.album.name };
+		else if (item.music_album) managing = { subject: { music_album_id: item.music_album.id }, name: item.music_album.title };
+		else if (item.playlist) managing = { subject: { playlist_id: item.playlist.id }, name: item.playlist.name };
 	}
 
 	/**

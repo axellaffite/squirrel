@@ -3,8 +3,9 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import UploadPanel from '#lib/components/files/UploadPanel.svelte';
+	import PlayerBar from '#lib/components/music/PlayerBar.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import NotificationBell from '#lib/components/notifications/NotificationBell.svelte';
 	import AppNav from '#lib/components/shell/AppNav.svelte';
@@ -18,6 +19,7 @@
 	import { isLinkPage, redirectFor } from '#lib/guard.ts';
 	import { LOGOUT_ERROR } from '#lib/session-logic.ts';
 	import { setUnread, watchUnread } from '#lib/notifications/inbox.svelte.ts';
+	import { player } from '#lib/music/player.svelte.ts';
 	import { watchBlurred } from '#lib/photos/blurred.svelte.ts';
 	import { loadSession, logout, session } from '#lib/session.svelte.ts';
 	import { applyTheme, readTheme, saveTheme, type ThemeChoice } from '#lib/theme.ts';
@@ -68,6 +70,13 @@
 			stop();
 			setUnread(0);
 		};
+	});
+
+	// The player picks up the account's last queue (paused) and stops on sign-out.
+	$effect(() => {
+		if (signedIn === null) return;
+		untrack(() => player.restore(signedIn));
+		return () => untrack(() => player.reset());
 	});
 
 	// The blur filter's photos, for every page that shows photos.
@@ -123,7 +132,7 @@
 		</Card>
 	</main>
 {:else if session.me}
-	<div class="shell">
+	<div class="shell" class:with-player={player.active}>
 		<AppNav path={page.url.pathname} canInvite={session.me.can_invite}>
 			{#snippet tools()}
 				<UserMenu
@@ -163,6 +172,7 @@
 				{/if}
 			</div>
 			<UploadPanel />
+			{#if player.active}<PlayerBar />{/if}
 		</div>
 	</div>
 {:else if target === null}
@@ -193,6 +203,11 @@
 		min-height: 100svh;
 		padding: calc(var(--frame) + env(safe-area-inset-top)) var(--frame)
 			calc(var(--rail-bar-h) + var(--space-5) + env(safe-area-inset-bottom));
+	}
+
+	/* The player bar floats above the phone rail: the page keeps room for both. */
+	.shell.with-player {
+		padding-bottom: calc(var(--rail-bar-h) + var(--player-h) + var(--space-5) + var(--space-2) + env(safe-area-inset-bottom));
 	}
 
 	.panel {
@@ -256,6 +271,15 @@
 
 		.panel {
 			min-height: calc(100svh - 2 * var(--frame));
+		}
+
+		/* Docked under the panel from 1024 px: the panel's content ends above it. */
+		.shell.with-player {
+			padding-bottom: var(--frame);
+		}
+
+		.with-player .panel {
+			padding-bottom: calc(var(--panel-pad) + var(--player-h));
 		}
 
 		.phone-top {

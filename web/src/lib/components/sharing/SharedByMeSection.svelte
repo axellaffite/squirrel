@@ -1,10 +1,11 @@
 <script lang="ts">
 	import SharedByMeAlbum from '#lib/components/sharing/SharedByMeAlbum.svelte';
 	import SharedByMeRow from '#lib/components/sharing/SharedByMeRow.svelte';
+	import SharedMusic from '#lib/components/sharing/SharedMusic.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import type { FileNode } from '#lib/files/api.ts';
 	import type { SharedByMe } from '#lib/sharing/api.ts';
-	import { splitShared } from '#lib/sharing/logic.ts';
+	import { sharedWithSummary, splitShared } from '#lib/sharing/logic.ts';
 
 	interface Props {
 		/** `null` while loading. */
@@ -26,7 +27,7 @@
 	{#if items === null}
 		{#if !error}<p class="muted" aria-live="polite">Loading…</p>{/if}
 	{:else if items.length === 0}
-		<p class="muted">Share a folder, a file or an album and it shows up here, with the people you shared it with.</p>
+		<p class="muted">Share a folder, a file, an album or a playlist and it shows up here, with the people you shared it with.</p>
 	{:else}
 		{#if groups.nodes.length > 0}
 			<section class="group" aria-labelledby="shared-by-me-files">
@@ -48,6 +49,24 @@
 						{#if item.album}
 							<SharedByMeAlbum {item} album={item.album} onManage={() => onManage(item)} />
 						{/if}
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#if groups.music.length > 0}
+			<section class="group" aria-labelledby="shared-by-me-music">
+				<h3 id="shared-by-me-music">Music</h3>
+				<ul class="music" aria-label="Music I shared">
+					{#each groups.music as item (item.music_album?.id ?? item.playlist?.id)}
+						<SharedMusic
+							album={item.music_album}
+							playlist={item.playlist}
+							line={sharedWithSummary(item.people.map((share) => share.person))}
+							actionLabel="Manage"
+							actionName="Manage sharing of"
+							onAction={() => onManage(item)}
+							testId="shared-by-me-music"
+						/>
 					{/each}
 				</ul>
 			</section>
@@ -98,6 +117,15 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.music {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--music-tile-min), 1fr));
+		gap: var(--space-4);
 		margin: 0;
 		padding: 0;
 		list-style: none;

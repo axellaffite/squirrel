@@ -84,13 +84,16 @@ export function moveRoot(access: Access, path: readonly Place[], folder: Place):
 interface Subjected {
 	node?: unknown;
 	album?: unknown;
+	music_album?: unknown;
+	playlist?: unknown;
 }
 
-/** A Shared list ("with me" or "by me"), folders and files apart from albums. */
-export function splitShared<T extends Subjected>(items: readonly T[]): { nodes: T[]; albums: T[] } {
+/** A Shared list ("with me" or "by me"): folders and files, photo albums, then music. */
+export function splitShared<T extends Subjected>(items: readonly T[]): { nodes: T[]; albums: T[]; music: T[] } {
 	return {
 		nodes: items.filter((item) => item.node),
-		albums: items.filter((item) => item.album)
+		albums: items.filter((item) => item.album),
+		music: items.filter((item) => item.music_album || item.playlist)
 	};
 }
 

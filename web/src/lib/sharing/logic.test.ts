@@ -141,9 +141,23 @@ describe('splitShared', () => {
 				modified_at: ''
 			}
 		});
-		const { nodes, albums } = splitShared([files, photos, folder]);
+		const songs = item({
+			share_id: '4',
+			playlist: {
+				id: 'p',
+				name: 'Mix',
+				track_count: 1,
+				duration_ms: 1000,
+				cover_ids: [],
+				created_at: '',
+				updated_at: '',
+				mine: false
+			}
+		});
+		const { nodes, albums, music } = splitShared([files, photos, folder, songs]);
 		expect(nodes.map((i) => i.share_id)).toEqual(['3']);
 		expect(albums.map((i) => i.share_id)).toEqual(['2']);
+		expect(music.map((i) => i.share_id)).toEqual(['4']);
 	});
 });
 

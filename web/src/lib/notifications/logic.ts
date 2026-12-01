@@ -31,8 +31,8 @@ export function notificationText(notification: Notification): string {
 }
 
 /**
- * Where a notification leads, the way the Shared page opens things: a folder or an album
- * itself; a file in its folder when the caller may open it, else from the Shared page. Comment
+ * Where a notification leads, the way the Shared page opens things: a folder, an album, a music
+ * album or a playlist itself; a file in its folder when the caller may open it, else from the Shared page. Comment
  * notifications also open the thread.
  */
 export function notificationHref(notification: Notification): string {
@@ -41,6 +41,8 @@ export function notificationHref(notification: Notification): string {
 	let path: string;
 	if (subject.kind === 'folder') path = `/files/${subject.id}`;
 	else if (subject.kind === 'album') path = `/photos/albums/${subject.id}`;
+	else if (subject.kind === 'music_album') path = `/music/albums/${subject.id}`;
+	else if (subject.kind === 'playlist') path = `/music/playlists/${subject.id}`;
 	else {
 		path = subject.folder_id ? `/files/${subject.folder_id}` : '/shared';
 		params.set(OPEN_PARAM, subject.id);

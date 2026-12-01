@@ -66,10 +66,10 @@
 			{#each entries as entry, index (entry.node.id)}
 				<ListRow arrive={arrival(entry, index)}>
 					<!-- Icons, not thumbnails: the server serves thumbnails only for files that are not in the trash. -->
-					{#snippet icon()}<Icon name={nodeIcon(entry.node)} />{/snippet}
+					{#snippet icon()}<Icon name={entry.node.section === 'music' ? 'music' : nodeIcon(entry.node)} />{/snippet}
 					{#snippet title()}{entry.node.name}{/snippet}
 					{#snippet meta()}
-						{entry.node.kind === 'folder' ? 'Folder' : formatBytes(entry.node.size)}
+						{entry.node.section === 'music' ? `Music · ${formatBytes(entry.node.size)}` : entry.node.kind === 'folder' ? 'Folder' : formatBytes(entry.node.size)}
 						<span aria-hidden="true">·</span>
 						Deleted {formatDate(entry.deleted_at)}
 					{/snippet}
